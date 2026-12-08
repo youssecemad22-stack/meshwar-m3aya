@@ -744,7 +744,7 @@ if(w.step===1){
 }
 else if(w.step===2){
   const amt=rwAmount();
-  body=sp+`${ct(`<b style="font-size:30px">${amt} <span class="mu">جنيه</span></b>`)}<b>حوّل المبلغ على</b>`+RWM.map((x,i)=>{const n=rwNum(x[0]);return `<button class="pp2" aria-pressed="${w.method===i}" onclick="rwSetMethod(${i})"><span><b>${x[0]}</b><br><span class="mu" dir="ltr">${n||'بيتحدد قبل الإطلاق'}</span></span><span class="tick"></span></button>`}).join('')+(w.method!==null?`<div class="card" style="margin:0"><span class="mu">حوّل ${amt} جنيه على <b dir="ltr">${rwNum(RWM[w.method][0])||'—'}</b> من ${RWM[w.method][0]}، وبعد التحويل اضغط الزرار تحت.</span></div>`:'<span class="mu">اختار طريقة التحويل الأول.</span>');
+  body=sp+`${ct(`<b style="font-size:30px">${amt} <span class="mu">جنيه</span></b>`)}<b>حوّل المبلغ على</b>`+RWM.map((x,i)=>{const n=rwNum(x[0]);return `<button class="pp2" aria-pressed="${w.method===i}" onclick="rwSetMethod(${i})"><span><b>${x[0]}</b><br><span class="mu" dir="ltr">${n||'بيتحدد قبل الإطلاق'}</span></span><span class="tick"></span></button>`}).join('')+(w.method!==null?`<div class="card" style="margin:0"><span class="mu">حوّل ${amt} جنيه على <b dir="ltr">${rwNum(RWM[w.method][0])||'—'}</b> من ${RWM[w.method][0]}، وبعد التحويل اضغط الزرار تحت.</span></div>`+(rwNum(RWM[w.method][0])?appBtns(RWM[w.method][0]==='إنستا باي'?'instapay':'vodafone',rwNum(RWM[w.method][0])):''):'<span class="mu">اختار طريقة التحويل الأول.</span>');
   foot=`<button class="btn" ${w.method===null||w.busy?'disabled':''} onclick="rwSend()">${w.busy?'بنبعت الطلب...':'حوّلت المبلغ · ابعت الطلب'}</button><button class="btn g" style="border:0" onclick="rwBack()">رجوع</button>`;
 }
 else{
@@ -802,7 +802,7 @@ else{
   body=`<div class="card" style="margin:0"><div class="row"><span class="mu">قيمة المشوار</span><b class="pr" style="font-size:22px">${d.amount} جنيه</b></div><div class="row"><span class="mu">الكابتن</span><b>${esc(d.captain)}</b></div></div><b>حوّل على</b>`+TXM.map(x=>{const n=num(x[0]);return `<button class="pp2" aria-pressed="${t.method===x[0]}" onclick="txMethod('${x[0]}')"><span><b>${x[1]}</b><br><span class="mu" dir="ltr">${n||'الكابتن لسه مسجلش الرقم'}</span></span><span class="tick"></span></button>`}).join('')
    +(t.method&&num(t.method)?`<div class="card" style="margin:0"><span class="mu">حوّل ${d.amount} جنيه على <b dir="ltr">${esc(num(t.method))}</b> على ${TXM.find(x=>x[0]===t.method)[1]}، وبعد التحويل اضغط الزرار تحت.</span></div>`:'')
    +(d.payment_status==='sent'?`<span class="chip">التحويل مبعوت · مستني تأكيد الكابتن</span>`:'')
-   +`<span class="mu">الرقم ده بيظهر للمشوار ده بس. الكاش لسه متاح زي ما هو.</span>`;
+   +`<span class="mu">الرقم ده بيظهر للمشوار ده بس. الكاش لسه متاح زي ما هو.</span>`+(t.method&&num(t.method)?appBtns(t.method,num(t.method)):'');
   const ok=t.method&&num(t.method);
   foot=`<button class="btn" ${ok&&!t.busy?'':'disabled'} onclick="txSent()">${t.busy?'بنبعت...':'حوّلت المبلغ · علّم كابتن'}</button>${d.payment_status==='sent'?`<button class="btn g" style="border:0" onclick="txSent()">بعتها تاني</button>`:''}`;
 }
@@ -840,3 +840,32 @@ const L=data||[],P=L.filter(x=>x.status==='sent');
 e.innerHTML='<b>تحويلات الركاب للكباتن</b>'+(P.length?P.map(x=>`<div class="card" style="margin:0"><div class="row"><div><b style="font-weight:400">${esc(x.rider)} ← ${esc(x.captain)}</b><div class="mu">${x.amount} جنيه · ${x.method==='vodafone'?'فودافون كاش':'إنستا باي'} · ${ago(x.sent_at)}</div></div><span class="chip">مستني تأكيد الكابتن</span></div><span class="mu">${esc(x.rider_phone||'')} · ${esc(x.captain_phone||'')}</span></div>`).join(''):'<span class="mu">مفيش تحويلات مستنية تأكيد من الكباتن.</span>')}
 const originalAdmR3=admR;
 admR=function(){originalAdmR3();if(!IS_ADMIN)return;const e=$('adm');if(!e)return;const d=document.createElement('div');d.className='card';d.id='admtx';d.innerHTML='<b>تحويلات الركاب للكباتن</b><span class="mu">بنحمّل...</span>';e.insertBefore(d,e.firstChild);loadAdminTx()};
+
+
+// ---------- opening the payment apps from the sheet ----------
+function isPhoneApp(){return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'')}
+function appTarget(kind){
+  const ua=navigator.userAgent||'';
+  if(/Android/i.test(ua)) return kind==='instapay'
+    ? 'intent:#Intent;package=com.egyptianbanks.instapay;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end'
+    : 'intent:#Intent;package=com.emeint.android.myservices;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end';
+  return kind==='instapay' ? 'instapay://' : 'vodafonecash://';
+}
+function copyText(t){try{navigator.clipboard.writeText(t);toast('اتنسخ. الصقه في التطبيق.')}catch(e){toast(t)}}
+function openPayApp(kind,num){
+  if(!num){toast('مفيش رقم مسجل');return}
+  let left=false;
+  const onVis=()=>{if(document.hidden)left=true};
+  document.addEventListener('visibilitychange',onVis);
+  const box=$('appfb');
+  if(box)box.innerHTML='';
+  try{location.href=appTarget(kind)}catch(e){}
+  setTimeout(()=>{document.removeEventListener('visibilitychange',onVis);if(left||document.hidden)return;
+    const b=$('appfb');if(!b)return;
+    b.innerHTML=kind==='vodafone'
+      ? `<div class="card" style="margin:0"><span class="mu">التطبيق مفتحش. تقدر تطلب <b>*9#</b> من الموبايل وتختار تحويل، أو تنسخ الرقم وتلصقه في التطبيق.</span><a class="btn" href="tel:*9%23" style="text-align:center;text-decoration:none">اطلب *9#</a><button class="btn g" onclick="copyText('${esc(num)}')">انسخ الرقم</button></div>`
+      : `<div class="card" style="margin:0"><span class="mu">التطبيق مفتحش. افتح إنستاباي من موبايلك وابعت على العنوان ده، أو انسخه.</span><button class="btn g" onclick="copyText('${esc(num)}')">انسخ العنوان</button></div>`;
+  },1700);
+}
+function appBtns(kind,num){const label=kind==='instapay'?'إنستاباي':'فودافون كاش';
+  return `<div id="appfb">${isPhoneApp()?`<button class="btn g" onclick="openPayApp('${kind}','${esc(num||'')}')">افتح تطبيق ${label}</button>`:''}<button class="btn g" onclick="copyText('${esc(num||'')}')">انسخ ${kind==='instapay'?'العنوان':'الرقم'}</button></div>`}
