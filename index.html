@@ -442,6 +442,11 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
 <style id="dsk">
 .navbrand{display:none}
 #au:not([hidden]) ~ .nav{display:none!important}
+#sup[hidden]{display:none}
+#sup{position:fixed;inset:0;z-index:25;background:rgba(4,20,18,.45);display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+#sup>.card{width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px;border-radius:20px;padding:18px}
+#sup textarea{width:100%;border:1px solid var(--bd);border-radius:14px;padding:12px;font:inherit;background:var(--bg);color:var(--tx);resize:vertical}
+#sup select{width:100%;border:1px solid var(--bd);border-radius:14px;padding:12px;font:inherit;background:var(--bg);color:var(--tx)}
 @media(min-width:700px){#pwa-install{display:none!important}}
 /* Desktop shell: the app was a 520px phone column floating in a wide window.
    From 1024px it becomes a rail + content layout, cards in a responsive grid. */
@@ -524,10 +529,12 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
 </section>
 
 <section id="v3" hidden><header class="pghead"><h2>رحلتي</h2><p>حجوزاتك وجدولك الأسبوعي وتتبع الرحلة في مكان واحد</p></header><div id="trip"></div></section>
-<section id="v5" hidden><header class="pghead"><h2>حسابي</h2><p>بياناتك وإعدادات التطبيق والمساعدة في مكان واحد</p></header><div id="prof"></div></section>
+<section id="v5" hidden><header class="pghead"><h2>حسابي</h2><p>بياناتك وإعدادات التطبيق والمساعدة في مكان واحد</p></header><div id="prof"></div>
+<div class="card" id="supcard"><b>مشكلة أو استفسار</b><p class="mu">ابعتلنا المشكلة من داخل التطبيق وهنرجعلك عليها.</p><button class="btn" onclick="supOpen()">إرسال شكوى أو استفسار</button><button class="btn g" onclick="supWa()">واتساب — للحالات العاجلة فقط</button></div></section>
 <section id="v4" hidden><header class="pghead"><h2>سجل مشاويري</h2><p>كل رحلاتك السابقة كراكب أو كسواق مع ملخص إحصائياتك</p></header><div id="hist"></div></section>
 <section id="v6" hidden><header class="pghead"><h2>لوحة الإدارة</h2><p>إحصائيات التطبيق والموافقات والماليات في مكان واحد</p></header><div id="adm"></div></section>
 </div>
+<div id="sup" hidden onclick="if(event.target===this)supClose()"><div class="card"><b>مشكلة أو استفسار</b><label for="supk">نوع المشكلة</label><select id="supk"><option value="app">مشكلة في التطبيق</option><option value="booking">مشكلة في حجز</option><option value="balance">مشكلة في الرصيد أو الشحن</option><option value="account">مشكلة في الحساب</option><option value="other">استفسار آخر</option></select><label for="supb">التفاصيل</label><textarea id="supb" rows="4" placeholder="اكتب المشكلة باختصار"></textarea><span class="er" id="superr" role="alert"></span><button class="btn" onclick="supSend()">إرسال</button><button class="btn g" onclick="supClose()">إلغاء</button></div></div>
 <div id="bk" onclick="if(event.target===this)closeBk()"></div>
 <div id="ob" hidden></div><div id="au" hidden></div><svg style="display:none" aria-hidden="true"><symbol id="pe" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z"/></symbol></svg>
 <div id="sp"><span class="lgt" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 34V19c0-5 7-5 8.8-1l2 5.6c.9 2.4 3.5 2.4 4.4 0l2-5.6c1.8-4 8.8-4 8.8 1v15"/><circle cx="12" cy="34" r="4.6" fill="#fff" stroke="none"/><circle cx="38" cy="34" r="5.2" fill="#A9F2D2" stroke="none"/><circle cx="38" cy="34" r="1.9" fill="#0B4F4A" stroke="none"/></svg></span><span style="color:#fff">مشوار معايا</span></div>

@@ -691,3 +691,29 @@ const killSp=()=>{const s=$('sp');if(s){s.style.opacity=0;setTimeout(()=>s.remov
   setInterval(updMap,250);
   try{sb.channel('live').on('postgres_changes',{event:'*',schema:'public',table:'bookings'},()=>poll()).on('postgres_changes',{event:'*',schema:'public',table:'rides'},()=>poll()).subscribe()}catch(e){}
 })();
+
+
+// ---------- support: a saved report, plus WhatsApp for urgent cases ----------
+function supOpen(){const e=$('sup');if(!e)return;const er=$('superr');if(er)er.textContent='';e.hidden=false;}
+function supClose(){const e=$('sup');if(e)e.hidden=true;}
+async function supSend(){
+  const b=($('supb').value||'').trim();
+  const er=$('superr');
+  if(b.length<10){if(er)er.textContent='اكتب تفاصيل أوضح، ١٠ حروف على الأقل.';return}
+  const k=$('supk').value;
+  const nm=(PROFILE&&(PROFILE.name||''))||null;
+  const ph=(PROFILE&&(PROFILE.em_phone||PROFILE.phone||''))||null;
+  const btn=event&&event.target;if(btn){btn.disabled=true}
+  const{error}=await sb.from('trip_reports').insert({booking_id:null,kind:k,body:b,contact_name:nm,contact_phone:ph});
+  if(btn){btn.disabled=false}
+  if(error){if(er)er.textContent='البلاغ متبعتش. اتأكد من الاتصال وحاول تاني.';return}
+  supClose();$('supb').value='';toast('وصلنا بلاغك. هنرجعلك عليه.');
+}
+function supWa(){
+  const nm=(PROFILE&&(PROFILE.name||''))||'';
+  const ph=(PROFILE&&(PROFILE.em_phone||PROFILE.phone||''))||'';
+  let t='السلام عليكم، أنا '+nm;
+  if(ph)t+=' ورقمي '+ph;
+  t+='. محتاج مساعدة عاجلة في تطبيق مشوار معايا.';
+  location.href='https://wa.me/201142257688?text='+encodeURIComponent(t);
+}
