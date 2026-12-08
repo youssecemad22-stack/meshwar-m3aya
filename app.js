@@ -586,7 +586,7 @@ async function reset(){try{await sb.auth.signOut()}catch(e){}localStorage.remove
 async function poll(){try{await refreshAll(true);await refreshVerification(true);const dopen=Object.keys(DCHAT_OPEN);if(dopen.length)await Promise.all(dopen.map(b=>loadDchat(+b)));if(!$('v1').hidden||!$('v2').hidden)render();if(S.trip)renderTrip();if(chatBid)loadChat(chatBid).then(()=>{const sh=$('tsh');if(sh)sh.dataset.sig='';renderTrip()})}catch(e){}}
 /* Driver onboarding and private safety reports. No dispatch or continuous tracking. */
 const DRIVER_ENTRY=new URLSearchParams(location.search).get('driver')==='1';
-const REPORT_KIND={safety:'أمان وسلامة',driver:'مشكلة مع سواق',rider:'مشكلة مع راكب',payment:'الدفع أو الرصيد',other:'مشكلة تانية'};
+const REPORT_KIND={safety:'أمان وسلامة',driver:'مشكلة مع سواق',rider:'مشكلة مع راكب',payment:'الدفع أو الرصيد',app:'مشكلة في التطبيق',booking:'مشكلة في حجز',balance:'مشكلة في الرصيد أو الشحن',account:'مشكلة في الحساب',other:'استفسار آخر'};
 const REPORT_STATUS={open:'وصل للمراجعة',reviewing:'قيد المراجعة',resolved:'تمت المراجعة'};
 let REPORT_BUSY=false;
 function safetySheet(title,body){closeBk();$('bk').innerHTML=`<div class="card" style="max-height:88dvh;overflow:auto"><div class="row"><h2 style="margin:0">${title}</h2><button class="btn g" onclick="closeBk()">إغلاق</button></div>${body}</div>`}
