@@ -481,11 +481,11 @@ else if(w.go===2){body=`<div class="okc"><svg viewBox="0 0 24 24" width="40" fil
 else if(w.go===1){body=`<div class="radar"><i></i><i></i><b></b></div>${ct('<b>بنسجل طلب الشحن...</b>')}`}
 else{const sp=`<div class="sp">${[1,2,3].map(i=>`<span class="${w.s>=i?'on':''}">${i}</span>${i<3?`<i class="${w.s>i?'on':''}"></i>`:''}`).join('')}</div><b>${wstep[w.s-1]}</b>`;
 if(w.s===1){body=sp+`${ct(`<b style="font-size:36px">${w.a||0} <span class="mu">جنيه</span></b>`)}<div class="am">${[50,100,200,500].map(x=>`<button aria-pressed="${!w.c&&w.a===x}" onclick="wst.a=${x};wst.c=false;wsr()">${x}</button>`).join('')}</div>${w.c?`<input type="number" inputmode="numeric" aria-label="مبلغ تاني" placeholder="من 20 لـ 2000" value="${[50,100,200,500].includes(w.a)?'':w.a}" oninput="wst.a=+this.value||0;wsn()">`:`<button class="btn g" onclick="wst.c=true;wsr()">مبلغ تاني</button>`}${ct(`<span class="mu">يكفي تقريباً لـ ${Math.floor((w.a||0)/cmv)} راكب بسعر 45 جنيه (عمولة ${cmv} جنيه للراكب).</span>`)}`;foot=`<button class="btn" id="wn" onclick="wg(2)" ${w.a>=20&&w.a<=2000?'':'disabled'}>التالي</button>`}
-else if(w.s===2){body=sp+WM.map((x,i)=>`<button class="pp2" aria-pressed="${w.m===i}" onclick="wst.m=${i};wsr()"><b>${x[0]}</b><span class="tick"></span></button>`).join('')+(w.m!==null?`<div class="card" style="margin:0"><span class="mu">${WM[w.m][1]}: <b>${payNum(WM[w.m][0])||'[بيتحدد قبل الإطلاق]'}</b></span><span class="mu">المبلغ: <b>${w.a} جنيه</b></span><div class="cp"><span>${w.ref}</span><button class="btn g" style="min-height:36px" onclick="cpy('${w.ref}')">نسخ الكود</button></div><span class="mu">اكتب الكود ده في ملاحظات التحويل عشان نربطه بحسابك.</span></div>`:'');foot=`<button class="btn g" onclick="wg(1)">رجوع</button><button class="btn" onclick="wg(3)" ${w.m===null?'disabled':''}>التالي</button>`}
-else{body=sp+`<div class="card" style="margin:0"><div class="row"><span class="mu">المبلغ</span><b>${w.a} جنيه</b></div><div class="row"><span class="mu">الطريقة</span><b>${WM[w.m][0]}</b></div><div class="row"><span class="mu">الكود</span><b>${w.ref}</b></div></div><span class="mu">حوّل المبلغ على الرقم اللي فوق، واكتب الكود ${w.ref} في ملاحظات التحويل، وبعدها اضغط تأكيد. الرصيد بيتضاف بعد ما الإدارة تراجع التحويل.</span>`;foot=`<button class="btn g" onclick="wg(2)">رجوع</button><button class="btn" onclick="wsend()">أكدت التحويل</button>`}}
+else if(w.s===2){body=sp+WM.map((x,i)=>`<button class="pp2" aria-pressed="${w.m===i}" onclick="wst.m=${i};wsr()"><b>${x[0]}</b><span class="tick"></span></button>`).join('')+(w.m!==null?`<div class="card" style="margin:0"><span class="mu">${WM[w.m][1]}: <b>${payNum(WM[w.m][0])||'[بيتحدد قبل الإطلاق]'}</b></span><span class="mu">المبلغ: <b>${w.a} جنيه</b></span><span class="mu">حوّل المبلغ على الرقم ده، وبعدها اضغط تأكيد. الرصيد بيتضاف بعد ما الإدارة تراجع التحويل.</span></div>`:'');foot=`<button class="btn g" onclick="wg(1)">رجوع</button><button class="btn" onclick="wg(3)" ${w.m===null?'disabled':''}>التالي</button>`}
+else{body=sp+`<div class="card" style="margin:0"><div class="row"><span class="mu">المبلغ</span><b>${w.a} جنيه</b></div><div class="row"><span class="mu">الطريقة</span><b>${WM[w.m][0]}</b></div></div><span class="mu">حوّل المبلغ على الرقم اللي فوق، وبعدها اضغط تأكيد. الرصيد بيتضاف بعد ما الإدارة تراجع التحويل، من غير أي كود.</span>`;foot=`<button class="btn g" onclick="wg(2)">رجوع</button><button class="btn" onclick="wsend()">أكدت التحويل</button>`}}
 $('bk').innerHTML=`<div class="card ws">${head}<div class="wb">${body}</div>${foot?`<div class="wf">${foot}</div>`:''}</div>`}
 function payNum(m){return m==='فودافون كاش'?(CFG.topup_vodafone||''):m==='إنستا باي'?(CFG.topup_instapay||''):''}
-async function wsend(){wst.go=1;wsr();const{data,error}=await sb.rpc('request_topup',{p_amount:wst.a,p_method:WM[wst.m][0],p_ref:wst.ref});
+async function wsend(){wst.go=1;wsr();const{data,error}=await sb.rpc('request_topup',{p_amount:wst.a,p_method:WM[wst.m][0],p_ref:null});
 if(error){wst.go=0;wsr();return toast(error.message)}
 if(data&&data.balance!=null&&PROFILE)PROFILE.balance=data.balance;await refreshTups();await refreshTx();wst.go=2;wsr();render()}
 // ---------- ride requests ----------
@@ -869,3 +869,29 @@ function openPayApp(kind,num){
 }
 function appBtns(kind,num){const label=kind==='instapay'?'إنستاباي':'فودافون كاش';
   return `<div id="appfb">${isPhoneApp()?`<button class="btn g" onclick="openPayApp('${kind}','${esc(num||'')}')">افتح تطبيق ${label}</button>`:''}<button class="btn g" onclick="copyText('${esc(num||'')}')">انسخ ${kind==='instapay'?'العنوان':'الرقم'}</button></div>`}
+
+
+// ---------- admin: numbers first, one place for everything waiting ----------
+function admKpiHTML(){const d=(ADM&&ADM.dash)||{};
+const k=(label,val,sub)=>`<div style="background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:var(--mu)">${label}</span><b style="font-size:22px;line-height:1.2">${val}</b><small style="font-size:11px;color:var(--mu)">${sub||''}</small></div>`;
+return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px">${k('رحلات مكتملة',d.bookings_done||0,'من '+(d.bookings||0)+' حجز')}${k('إجمالي المحصل',(d.gross_total||0)+' جنيه','قيمة الحجوزات')}${k('عمولة التطبيق',(d.revenue_total||0)+' جنيه','صافي دخل التطبيق')}${k('دخل النهارده',(d.revenue_today||0)+' جنيه','آخر ٧ أيام '+(d.revenue_week||0)+' جنيه')}${k('مستخدمين',d.users||0,(d.users_today||0)+' جديد النهارده')}${k('كباتن موثّقين',d.verified_drivers||0,'من '+(d.rides||0)+' مشوار')}</div>`}
+function admReviewHTML(){return `<div class="card" style="border-inline-start:5px solid var(--ac)"><div class="ct">${uiIcon('shield')}<b>محتاج مراجعة</b></div><span class="mu">كل حاجة مستنية قرار منك في مكان واحد.</span><div id="revrows"><span class="mu">بنحسب...</span></div></div>`}
+async function admReviewLoad(){const box=$('revrows');if(!box)return;
+const safe=p=>p.then(r=>r).catch(()=>({data:[]}));
+const[wt,tr,rp]=await Promise.all([safe(sb.rpc('admin_wallet_topups')),safe(sb.rpc('admin_transfers')),safe(sb.rpc('admin_trip_reports'))]);
+const wallet=(wt.data||[]).filter(x=>x.status==='pending'), transfers=(tr.data||[]).filter(x=>x.status==='sent'), reports=(rp.data||[]).filter(x=>x.status==='open');
+const vf=(ADM.vfs||[]).filter(x=>x.status==='pending'), ctups=(ADM.tups||[]).filter(x=>x.status==='pending');
+const row=(label,count,jump,detail)=>`<div class="row" style="border-top:1px solid var(--bd);padding-top:10px"><div><b style="font-weight:700">${label}</b><div class="mu">${detail}</div></div><div class="row" style="gap:8px"><span class="chip ${count?'':'ok'}">${count}</span>${jump?`<button class="btn g" style="min-height:34px;padding:0 12px" onclick="${jump}">افتح</button>`:''}</div></div>`;
+let h='';
+h+=row('توثيقات كباتن مستنية',vf.length,"document.getElementById('adm').querySelector('h2')&&document.getElementById('adm').querySelector('h2').scrollIntoView({behavior:'smooth'})",'مستندات كابتن محتاجة موافقة أو رفض');
+h+=row('شحن رصيد كباتن',ctups.length,"document.getElementById('adm').scrollIntoView({behavior:'smooth'})",'تحويلات كباتن مستنية تأكيد');
+h+=row('شحن محافظ الركاب',wallet.length,"(function(){var e=document.getElementById('rwadmin');if(e)e.scrollIntoView({behavior:'smooth',block:'center'})})()",'طلبات شحن محفظة محتاجة تأكيد');
+h+=row('تحويلات راكب للكابتن',transfers.length,"(function(){var e=document.getElementById('admtx');if(e)e.scrollIntoView({behavior:'smooth',block:'center'})})()",'مستنية تأكيد الكابتن — لو قعدت كتير اسأل الكابتن');
+h+=row('بلاغات مفتوحة',reports.length,"(function(){var e=document.getElementById('admin-reports');if(e)e.scrollIntoView({behavior:'smooth',block:'center'})})()",'مشاكل ركاب وكباتن محتاجة رد');
+box.innerHTML=h}
+const originalAdmR4=admR;
+admR=function(){originalAdmR4();if(!IS_ADMIN)return;const e=$('adm');if(!e||!ADM)return;
+const oldSt=e.querySelector('.st');if(oldSt)oldSt.style.display='none';
+const first=e.firstElementChild;if(first&&first.classList&&first.classList.contains('row'))first.style.display='none';
+const w=document.createElement('div');w.id='admhead';w.innerHTML=admKpiHTML()+admReviewHTML();e.insertBefore(w,e.firstChild);
+admReviewLoad()};
