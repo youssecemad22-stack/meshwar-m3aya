@@ -324,6 +324,7 @@ async function loadDchat(bid){const{data}=await sb.from('messages').select('*').
 async function sayD(bid,quick){const inp=$('dcin'+bid),body=quick||(inp?inp.value.trim():'');if(!body)return;DCHAT[bid]=[...(DCHAT[bid]||[]),{sender:ME,body}];render();await sb.from('messages').insert({booking_id:bid,body});await loadDchat(bid);render()}
 async function drv(bid,action,price){const{error}=await sb.rpc('driver_respond',{p_booking:bid,p_action:action,p_price:price||null});
 if(error){toast(error.message);if(/رصيدك/.test(error.message))wal();return}
+if(action==='onboard'||action==='refund')await loadProfile();
 await refreshAll();render();toast({accept:'قبلت الحجز.',counter:'اتبعت ردك للراكب.',reject:'اترفض العرض.',cancel:'اتلغى الحجز من غير عمولة.',onboard:'اتخصم العمولة. رحلة سعيدة.',refund:'اترجّعت العمولة.'}[action]||'تم')}
 
 async function arr(bid){const{error}=await sb.rpc('mark_arrived',{p_booking:bid});if(error)return toast(error.message);await refreshPax();render();toast('الراكب عرف إنك وصلت.')}
@@ -652,7 +653,7 @@ if(error)return toast(error.message);toast(a==='approve'?'اتضاف الرصي�
 async function admCredit(){const u=$('cbu')?$('cbu').value:'',a=+($('cba')?$('cba').value:0)||0,n=$('cbn')?$('cbn').value.trim():'';
 if(!u||!a)return toast('اختار المستخدم واكتب مبلغ.');
 const{data,error}=await sb.rpc('admin_credit_balance',{p_user:u,p_amount:a,p_note:n||null});
-if(error)return toast(error.message);toast('رصيده دلوقتي '+((data&&data.balance)||'')+' جنيه.');await admLoad();render()}
+if(error)return toast(error.message);toast('رصيده دلوقتي '+(data&&data.balance!=null?data.balance:'?')+' جنيه.');await admLoad();render()}
 async function admSaveSettings(){const r=+($('st_rate')?$('st_rate').value:0)/100,w=+($('st_wel')?$('st_wel').value:0),v=$('st_vf')?$('st_vf').value.trim():'',i=$('st_ip')?$('st_ip').value.trim():'';
 for(const[k,val] of [['commission_rate',String(r)],['welcome_credit',String(w)],['topup_vodafone',v],['topup_instapay',i]]){
   const{error}=await sb.rpc('admin_set_setting',{p_key:k,p_value:val});if(error)return toast(error.message)}
