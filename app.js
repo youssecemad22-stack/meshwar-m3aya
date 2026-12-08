@@ -903,3 +903,28 @@ const oldSt=e.querySelector('.st');if(oldSt)oldSt.style.display='none';
 const first=e.firstElementChild;if(first&&first.classList&&first.classList.contains('row')&&/نظرة عامة/.test(first.textContent||''))first.style.display='none';
 const w=document.createElement('div');w.id='admhead';w.innerHTML=admKpiHTML()+admReviewHTML();e.insertBefore(w,e.firstChild);
 admReviewLoad()};
+
+// ---------- admin: reset a user's password (Edge Function, service role stays on the server) ----------
+const originalAdmR5=admR;
+admR=function(){originalAdmR5();if(!IS_ADMIN)return;const e=$('adm');if(!e||$('pwreset'))return;
+const d=document.createElement('div');d.className='card';d.id='pwreset';
+d.innerHTML='<b>إعادة تعيين كلمة سر مستخدم</b><span class="mu">اختار المستخدم، حدد باسورد جديد، وسلّمه له بنفسك — مفيش إيميل بيتبعت.</span>'
++'<div class="row" style="gap:8px;margin-top:10px"><select id="pwuser" style="flex:1;min-height:40px"><option value="">بنحمّل المستخدمين...</option></select></div>'
++'<div class="row" style="gap:8px;margin-top:8px"><input id="pwnew" style="flex:1;min-height:40px" placeholder="الباسورد الجديد (6 حروف على الأقل)" autocomplete="new-password"><button class="btn g" onclick="pwGen()">توليد</button></div>'
++'<div class="row" style="margin-top:10px;gap:10px"><button class="btn" onclick="pwSet()">تعيين كلمة السر</button><span id="pwmsg" class="mu"></span></div>';
+const head=$('admhead');
+if(head&&head.nextSibling)e.insertBefore(d,head.nextSibling);else e.insertBefore(d,e.firstChild);
+pwLoad()};
+async function pwLoad(){const s=$('pwuser');if(!s)return;const{data,error}=await sb.rpc('admin_user_emails');
+if(error){s.innerHTML='<option value="">تعذر تحميل المستخدمين</option>';return}
+const arr=Array.isArray(data)?data:[];
+s.innerHTML='<option value="">اختار مستخدم...</option>'+arr.map(u=>`<option value="${u.id}">${esc(u.email||'')}${u.name?' · '+esc(u.name):''}</option>`).join('')}
+function pwGen(){const i=$('pwnew');if(!i)return;const a='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';const b=new Uint32Array(12);crypto.getRandomValues(b);let o='';for(let k=0;k<b.length;k++)o+=a[b[k]%a.length];i.value=o;i.type='text';toast('اتولد باسورد جديد — انسخه قبل ما تضغط تعيين')}
+async function pwSet(){const s=$('pwuser'),i=$('pwnew'),m=$('pwmsg');if(!s||!i||!m)return;
+const uid=s.value,pw=i.value;
+if(!uid)return toast('اختار المستخدم الأول');
+if(!pw||pw.length<6)return toast('الباسورد لازم 6 حروف على الأقل');
+m.textContent='بنعيّن...';
+const{data,error}=await sb.functions.invoke('admin-set-password',{body:{user_id:uid,password:pw}});
+if(error||!data||!data.ok){m.textContent='';return toast('مش اتعيّن: '+((data&&data.error)||(error&&error.message)||'خطأ'))}
+m.textContent='اتعيّن ✓ — انسخه وسلّمه للمستخدم دلوقتي: '+pw}
