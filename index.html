@@ -129,7 +129,7 @@ input:disabled{opacity:.6;background:var(--soft)}
 .sk{height:150px;border-radius:14px;margin:10px 0;background:linear-gradient(90deg,var(--card) 25%,var(--soft) 50%,var(--card) 75%);background-size:200% 100%;animation:shim 1s infinite}@keyframes shim{to{background-position:-200% 0}}
 .nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.nav button[aria-selected="true"] svg{background:var(--soft);padding:3px 16px;box-sizing:content-box;border-radius:14px}
 #ob[hidden],#au[hidden]{display:none}
-#ob,#au{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center}#au label{align-self:flex-start;max-width:320px;width:100%}#au input{max-width:320px;width:100%}
+#ob,#au{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center;overflow-y:auto}#au label{align-self:flex-start;max-width:320px;width:100%}#au input{max-width:320px;width:100%}
 .ob svg{width:130px;height:auto}.ob i{display:inline-block;animation:bob 1.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-12px)}}
 .dots{display:flex;gap:6px}.dots span{width:8px;height:8px;border-radius:4px;background:var(--bd);transition:all .3s}.dots span.on{width:24px;background:var(--ac)}
 .nx{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--ac);border-radius:16px;padding:10px 14px;margin-top:12px}
@@ -455,7 +455,8 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
   .navbrand i{width:34px;height:34px;border-radius:11px;background:linear-gradient(140deg,#0F766E,#0B4F4A);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800}
   .w{margin-inline-start:var(--rail);margin-inline-end:0;max-width:1160px;padding:0 34px 48px;border:0;min-height:100vh;background:transparent}
   .top{position:sticky;top:0;z-index:25;padding:16px 0;margin:0 -34px 20px;padding-inline:34px;background:var(--bg);border-bottom:1px solid var(--bd);border-radius:0}
-  .top h1{font-size:18px}
+  .top h1{display:none}
+  #au{justify-content:flex-start;padding-top:36px}
   .hero{padding:34px 30px;border-radius:26px;margin:0 0 24px}
   .hero b{font-size:26px}
   #rides,#books{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:stretch}
