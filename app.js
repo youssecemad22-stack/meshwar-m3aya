@@ -281,7 +281,7 @@ e.innerHTML=`<div class="card"><div class="row"><b>تقييمات الركاب �
 const BST={pending:'منتظر',countered:'رد بسعر',accepted:'مقبول',onboard:'في الرحلة',done:'مكتمل',cancelled:'ملغي',rejected:'مرفوض'};
 const VST={pending:'قيد المراجعة',approved:'موثّق ✓',rejected:'مرفوض'};
 async function admLoad(){if(!IS_ADMIN)return;const e=$('adm');if(!e)return;if(!ADM)e.innerHTML='<div class="sk"></div><div class="sk"></div>';
-try{const[d,v,u,r,b,tp]=await Promise.all([sb.rpc('admin_dashboard'),sb.rpc('admin_verifications'),sb.rpc('admin_users'),sb.rpc('admin_rides'),sb.rpc('admin_bookings'),sb.rpc('admin_topups')]);
+try{const[d,v,u,r,b,tp]=await Promise.all([sb.rpc('admin_dashboard',{p_include_admin:ADM_INC()}),sb.rpc('admin_verifications'),sb.rpc('admin_users'),sb.rpc('admin_rides'),sb.rpc('admin_bookings'),sb.rpc('admin_topups')]);
 if(d.error)throw d.error;ADM={dash:d.data,vfs:v.data||[],users:u.data||[],rides:r.data||[],books:b.data||[],tups:tp&&tp.data||[]};admR()}catch(x){e.innerHTML=`<div class="card"><span class="er">${esc(x.message||'حصلت مشكلة')}</span></div>`}}
 function admR(){const e=$('adm');if(!e||!ADM)return;const d=ADM.dash;
 const st=(l,v,ic)=>sc(l,v,ic);
@@ -913,6 +913,7 @@ d.innerHTML='<b>إعادة تعيين كلمة سر مستخدم</b><span class=
 +'<div class="row" style="gap:8px;margin-top:8px"><input id="pwnew" style="flex:1;min-height:40px" placeholder="الباسورد الجديد (6 حروف على الأقل)" autocomplete="new-password"><button class="btn g" onclick="pwGen()">توليد</button></div>'
 +'<div class="row" style="margin-top:10px;gap:10px"><button class="btn" onclick="pwSet()">تعيين كلمة السر</button><span id="pwmsg" class="mu"></span></div>';
 const head=$('admhead');
+if(head&&!$('admtog'))head.insertAdjacentHTML('afterbegin',admIncHTML());
 if(head&&head.nextSibling)e.insertBefore(d,head.nextSibling);else e.insertBefore(d,e.firstChild);
 pwLoad()};
 async function pwLoad(){const s=$('pwuser');if(!s)return;const{data,error}=await sb.rpc('admin_user_emails');
@@ -928,3 +929,6 @@ m.textContent='بنعيّن...';
 const{data,error}=await sb.functions.invoke('admin-set-password',{body:{user_id:uid,password:pw}});
 if(error||!data||!data.ok){m.textContent='';return toast('مش اتعيّن: '+((data&&data.error)||(error&&error.message)||'خطأ'))}
 m.textContent='اتعيّن ✓ — انسخه وسلّمه للمستخدم دلوقتي: '+pw}
+function ADM_INC(){return localStorage.getItem('admInc')==='1'}
+function admToggleInc(v){localStorage.setItem('admInc',v?'1':'0');ADM=null;admLoad();toast(v?'الأرقام بقت شاملة نشاط حساب الأدمن':'الأرقام بقت من غير نشاط حساب الأدمن')}
+function admIncHTML(){return '<div class="row" id="admtog" style="justify-content:space-between;gap:12px;align-items:center;margin:0 0 10px"><span class="mu" style="flex:1">الأرقام تحت من غير نشاط حسابات الأدمن. فعّل الخيار لو عايز تشوف كل حاجة.</span><label class="row" style="gap:8px;cursor:pointer;flex:none"><input type="checkbox" id="admInc" style="width:20px;min-height:20px" '+(ADM_INC()?'checked':'')+' onchange="admToggleInc(this.checked)"><span style="white-space:nowrap">إظهار نشاط الأدمن</span></label></div>'}

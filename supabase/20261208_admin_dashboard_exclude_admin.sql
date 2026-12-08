@@ -1,0 +1,2 @@
+-- admin_dashboard(p_include_admin): by default the numbers leave out activity created by admin accounts
+-- (rides they drive, bookings they make, transactions/topups on their accounts), so test data does not inflate the figures.
