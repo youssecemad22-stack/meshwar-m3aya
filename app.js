@@ -892,6 +892,6 @@ box.innerHTML=h}
 const originalAdmR4=admR;
 admR=function(){originalAdmR4();if(!IS_ADMIN)return;const e=$('adm');if(!e||!ADM)return;
 const oldSt=e.querySelector('.st');if(oldSt)oldSt.style.display='none';
-const first=e.firstElementChild;if(first&&first.classList&&first.classList.contains('row'))first.style.display='none';
+const first=e.firstElementChild;if(first&&first.classList&&first.classList.contains('row')&&/نظرة عامة/.test(first.textContent||''))first.style.display='none';
 const w=document.createElement('div');w.id='admhead';w.innerHTML=admKpiHTML()+admReviewHTML();e.insertBefore(w,e.firstChild);
 admReviewLoad()};
