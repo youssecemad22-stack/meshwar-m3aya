@@ -784,3 +784,59 @@ admR=function(){originalAdmR2();if(!IS_ADMIN)return;const e=$('adm');if(!e)retur
 const originalOpenBk=openBk;
 openBk=function(id){walletLoad();return originalOpenBk(id)};
 setTimeout(()=>{walletLoad()},2500);
+
+
+// ---------- paying the captain by Vodafone Cash or InstaPay ----------
+let TXF={on:false,bid:null,data:null,method:null,busy:false}, CPTX=[], ADMTX=[];
+const TXM=[['vodafone','فودافون كاش'],['instapay','إنستا باي']];
+async function payTarget(bid){const{data,error}=await sb.rpc('pay_target',{p_booking:bid});if(error){toast(error.message);return null}return data}
+function payOpen(bid){TXF={on:true,bid:bid,data:null,method:null,busy:false};txRender();payTarget(bid).then(d=>{if(!TXF.on)return;TXF.data=d;txRender()})}
+function txClose(){TXF.on=false;bk=null;$('bk').innerHTML=''}
+function txRender(){if(!TXF.on)return;const t=TXF,d=t.data,ct=s=>`<div style="text-align:center">${s}</div>`;
+const head=`<div class="row"><b>${uiIcon('wallet')} دفع المشوار</b><button class="btn g" style="min-height:36px" onclick="txClose()">إغلاق</button></div>`;
+let body='',foot='';
+if(!d){body='<div class="radar"><i></i><i></i><b></b></div>'+ct('<span class="mu">بنجهّز بيانات الدفع...</span>')}
+else if(d.payment_status==='confirmed'){body=`<div class="okc"><svg viewBox="0 0 24 24" width="40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>${ct('<b style="font-size:20px">تم استلام المبلغ</b>')}<p class="mu" style="text-align:center">${esc(d.captain)} أكد إنه استلم ${d.payment_amount||d.amount} جنيه. شكراً لك.</p>`;foot='<button class="btn" onclick="txClose()">تمام</button>'}
+else{
+  const num=m=>m==='vodafone'?d.vodafone:d.instapay;
+  body=`<div class="card" style="margin:0"><div class="row"><span class="mu">قيمة المشوار</span><b class="pr" style="font-size:22px">${d.amount} جنيه</b></div><div class="row"><span class="mu">الكابتن</span><b>${esc(d.captain)}</b></div></div><b>حوّل على</b>`+TXM.map(x=>{const n=num(x[0]);return `<button class="pp2" aria-pressed="${t.method===x[0]}" onclick="txMethod('${x[0]}')"><span><b>${x[1]}</b><br><span class="mu" dir="ltr">${n||'الكابتن لسه مسجلش الرقم'}</span></span><span class="tick"></span></button>`}).join('')
+   +(t.method&&num(t.method)?`<div class="card" style="margin:0"><span class="mu">حوّل ${d.amount} جنيه على <b dir="ltr">${esc(num(t.method))}</b> على ${TXM.find(x=>x[0]===t.method)[1]}، وبعد التحويل اضغط الزرار تحت.</span></div>`:'')
+   +(d.payment_status==='sent'?`<span class="chip">التحويل مبعوت · مستني تأكيد الكابتن</span>`:'')
+   +`<span class="mu">الرقم ده بيظهر للمشوار ده بس. الكاش لسه متاح زي ما هو.</span>`;
+  const ok=t.method&&num(t.method);
+  foot=`<button class="btn" ${ok&&!t.busy?'':'disabled'} onclick="txSent()">${t.busy?'بنبعت...':'حوّلت المبلغ · علّم كابتن'}</button>${d.payment_status==='sent'?`<button class="btn g" style="border:0" onclick="txSent()">بعتها تاني</button>`:''}`;
+}
+$('bk').innerHTML=`<div class="card ws">${head}<div class="wb">${body}</div><div class="wf">${foot}</div></div>`}
+function txMethod(m){TXF.method=m;txRender()}
+async function txSent(){if(!TXF.method||TXF.busy)return;TXF.busy=true;txRender();
+const{error}=await sb.rpc('pay_sent',{p_booking:TXF.bid,p_method:TXF.method});TXF.busy=false;
+if(error){txRender();return toast(error.message)}
+toast('تمام. بعتنا للكابتن إنك حوّلت، وهيتأكد الاستلام.');await refreshMyBooks();txClose();render()}
+
+function payCardHTML(){const L=(MYBOOKS||[]).filter(b=>['onboard','done'].includes(b.st));if(!L.length)return '';const b=L[0];
+return `<div class="card" style="border-inline-start:5px solid var(--ac)"><b>دفع آخر مشوار</b><span class="mu">${b.price} جنيه · ${esc(b.who||'الكابتن')} · ${b.st==='done'?'خلص':'انت راكب'}</span><button class="btn" onclick="payOpen(${b.bid})">ادفع بكاش أو تحويل</button><span class="mu">الكاش لسه أسهل طريقة. لو حوّلت، الكابتن بيأكد الاستلام.</span></div>`}
+const originalHubPay=hub;
+hub=function(){return payCardHTML()+originalHubPay()};
+
+async function loadCaptainTx(){try{const{data,error}=await sb.rpc('captain_transfers');if(!error)CPTX=data||[]}catch(e){CPTX=[]}}
+async function captainConfirm(bid){const{error}=await sb.rpc('captain_confirm_payment',{p_booking:bid});if(error)return toast(error.message);await loadCaptainTx();profR();toast('اتأكد الاستلام.')}
+function captainTxHTML(){const L=(CPTX||[]);const pend=L.filter(x=>x.status==='sent');if(!L.length)return '';
+return `<div class="ct">${uiIcon('wallet')}<b>تحويلات الركاب</b></div>`+(pend.length?pend.map(x=>`<div class="card" style="margin:0"><div class="row"><div><b style="font-weight:400">${esc(x.rider)} · ${x.amount} جنيه</b><div class="mu">${x.method==='vodafone'?'فودافون كاش':'إنستا باي'} · ${ago(x.sent_at)}</div></div><span class="chip">مستني تأكيدك</span></div><button class="btn" onclick="captainConfirm(${x.booking_id})">استلمت المبلغ</button></div>`).join(''):'<span class="mu">مفيش تحويلات مستنية. الركاب اللي بيحولوا هيظهروا هنا.</span>')}
+function payoutHTML(){const p=PROFILE||{};
+return `<div class="ct">${uiIcon('card')}<b>أرقام استلام الفلوس</b></div><span class="mu">دي الأرقام اللي الراكب بيحوّل عليها قيمة المشوار. بتظهر للراكب في مشواره بس.</span><label for="pv1">فودافون كاش</label><input id="pv1" dir="ltr" inputmode="tel" value="${esc(p.payout_vodafone||'')}" placeholder="01xxxxxxxxx"><label for="pv2">إنستا باي</label><input id="pv2" dir="ltr" value="${esc(p.payout_instapay||'')}" placeholder="example@instapay"><button class="btn" onclick="savePayout()">حفظ الأرقام</button>`}
+async function savePayout(){const v=($('pv1').value||'').trim(),i=($('pv2').value||'').trim();
+const{error}=await sb.rpc('set_payout',{p_vodafone:v||null,p_instapay:i||null});if(error)return toast(error.message);
+if(PROFILE){PROFILE.payout_vodafone=v||null;PROFILE.payout_instapay=i||null}toast('اتحفظت الأرقام.')}
+
+const originalProfR2=profR;
+profR=function(){originalProfR2();const e=$('prof');if(!e)return;
+const c=document.createElement('div');c.className='card';c.id='cptx';c.innerHTML=captainTxHTML();e.prepend(c);
+const d=document.createElement('div');d.className='card';d.id='cppo';d.innerHTML=payoutHTML();e.append(d);
+loadCaptainTx().then(()=>{const x=$('cptx');if(x)x.innerHTML=captainTxHTML()})};
+
+async function loadAdminTx(){if(!IS_ADMIN)return;const e=$('admtx');if(!e)return;const{data,error}=await sb.rpc('admin_transfers');
+if(error){e.innerHTML='<b>تحويلات الركاب للكباتن</b><span class="er">تعذر التحميل.</span>';return}
+const L=data||[],P=L.filter(x=>x.status==='sent');
+e.innerHTML='<b>تحويلات الركاب للكباتن</b>'+(P.length?P.map(x=>`<div class="card" style="margin:0"><div class="row"><div><b style="font-weight:400">${esc(x.rider)} ← ${esc(x.captain)}</b><div class="mu">${x.amount} جنيه · ${x.method==='vodafone'?'فودافون كاش':'إنستا باي'} · ${ago(x.sent_at)}</div></div><span class="chip">مستني تأكيد الكابتن</span></div><span class="mu">${esc(x.rider_phone||'')} · ${esc(x.captain_phone||'')}</span></div>`).join(''):'<span class="mu">مفيش تحويلات مستنية تأكيد من الكباتن.</span>')}
+const originalAdmR3=admR;
+admR=function(){originalAdmR3();if(!IS_ADMIN)return;const e=$('adm');if(!e)return;const d=document.createElement('div');d.className='card';d.id='admtx';d.innerHTML='<b>تحويلات الركاب للكباتن</b><span class="mu">بنحمّل...</span>';e.insertBefore(d,e.firstChild);loadAdminTx()};
