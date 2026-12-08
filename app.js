@@ -73,12 +73,14 @@ let ME=null,PROFILE=null,RIDES=[],MYBOOKS=[],MYRIDES=[],PAX={},TX=[],RQS=[],NAME
 let bk=null,bp=null,off=0,wkf=false,ps=1,hv='p',so='t',BD={},oi=0,man={},hd=null,wo=false,vbs=[],rv={n:0,tags:[]};
 let wst={s:1,a:100,c:false,m:null,go:0,t:'n'},chatMsgs=[],chatBid=null,IS_ADMIN=false,RT_SUM={},MYRATES=[],ADM=null;
 let RAL=[],REFCOUNT=null,REFMINE=null,DPUB={},DCHAT={},DCHAT_OPEN={},CHAT_SEEN={};
+let CFG={commission_rate:0.15,welcome_credit:100,topup_vodafone:'',topup_instapay:''},MYTUPS=[];
 
 // ---------- helpers ----------
 const pt=(r,i)=>(r.tt&&r.tt[i])||tm(r.t,OFF[i]-OFF[r.pts[0]]||0);
 const tm=(s,i,raw)=>{let[h,m]=String(s||'7:30').split(':').map(Number);m+=raw?i:(OFF[i]||0);h+=Math.floor(m/60);m=((m%60)+60)%60;return h+':'+String(m).padStart(2,'0')};
 const mn=s=>{const a=String(s||'0:0').split(':').map(Number);return a[0]*60+a[1]};
-const comm=p=>Math.round(p*.15);
+const comm=p=>Math.round(p*(+CFG.commission_rate||0.15));
+const ratePct=()=>Math.round((+CFG.commission_rate||0.15)*100);
 const norm=v=>String(v||'').replace(/^0(?=\d:)/,'');
 const dayStr=d=>!d||d.length===7?'كل يوم':d.map(i=>DN[i]).join('، ');
 const ago=t=>{const m=Math.round((Date.now()-new Date(t).getTime())/60000);return m<1?'دلوقتي':m<60?'من '+m+' دقيقة':m<1440?'من '+Math.round(m/60)+' ساعة':'من '+Math.round(m/1440)+' يوم'};
@@ -154,6 +156,8 @@ async function refreshPax(notify){
     if(prev&&prev.status!==b.status&&b.status==='accepted'&&prev.status==='countered')ntf('الراكب قبل سعرك '+b.price+' جنيه')});
 }
 async function refreshTx(){const{data}=await sb.from('transactions').select('*').order('created_at',{ascending:false}).limit(30);TX=data||[]}
+async function loadConfig(){try{const{data,error}=await sb.rpc('app_config');if(!error&&data)CFG=Object.assign(CFG,data)}catch(e){}}
+async function refreshTups(){if(!ME)return;try{const{data,error}=await sb.from('topup_requests').select('*').order('created_at',{ascending:false}).limit(20);if(!error)MYTUPS=data||[]}catch(e){MYTUPS=[]}}
 async function refreshRqs(){const{data}=await sb.from('ride_requests').select('*').eq('status','open').order('created_at',{ascending:false}).limit(50);RQS=data||[];await loadNames(RQS.map(x=>x.user_id))}
 // ---------- route alerts & referrals ----------
 async function refreshAlerts(){if(!ME)return;try{const{data,error}=await sb.from('route_alerts').select('*').order('created_at',{ascending:false}).limit(20);if(!error)RAL=data||[]}catch(e){}}
@@ -190,7 +194,7 @@ async function refreshVerification(notify){if(!ME)return;
   if(notify&&MYVF&&old&&old!==MYVF.status){
     if(MYVF.status==='approved')ntf('تم توثيق حسابك. شارة التوثيق بتظهر لكل الركاب');
     else if(MYVF.status==='rejected')ntf('مستنداتك محتاجة إعادة إرسال. راجع التوثيق في حسابك')}}
-async function refreshAll(notify){await Promise.all([refreshRides(),refreshMyBooks(notify),refreshTx(),refreshRqs(),refreshMyRatings(),refreshAlerts(),refreshRef()]);await refreshPax(notify)}
+async function refreshAll(notify){await Promise.all([refreshRides(),refreshMyBooks(notify),refreshTx(),refreshTups(),refreshRqs(),refreshMyRatings(),refreshAlerts(),refreshRef()]);await refreshPax(notify)}
 
 // ---------- rendering: rides tab ----------
 const ft=r=>mn(pt(r,r.pts[0]));
@@ -274,14 +278,14 @@ e.innerHTML=`<div class="card"><div class="row"><b>تقييمات الركاب �
 const BST={pending:'منتظر',countered:'رد بسعر',accepted:'مقبول',onboard:'في الرحلة',done:'مكتمل',cancelled:'ملغي',rejected:'مرفوض'};
 const VST={pending:'قيد المراجعة',approved:'موثّق ✓',rejected:'مرفوض'};
 async function admLoad(){if(!IS_ADMIN)return;const e=$('adm');if(!e)return;if(!ADM)e.innerHTML='<div class="sk"></div><div class="sk"></div>';
-try{const[d,v,u,r,b]=await Promise.all([sb.rpc('admin_dashboard'),sb.rpc('admin_verifications'),sb.rpc('admin_users'),sb.rpc('admin_rides'),sb.rpc('admin_bookings')]);
-if(d.error)throw d.error;ADM={dash:d.data,vfs:v.data||[],users:u.data||[],rides:r.data||[],books:b.data||[]};admR()}catch(x){e.innerHTML=`<div class="card"><span class="er">${esc(x.message||'حصلت مشكلة')}</span></div>`}}
+try{const[d,v,u,r,b,tp]=await Promise.all([sb.rpc('admin_dashboard'),sb.rpc('admin_verifications'),sb.rpc('admin_users'),sb.rpc('admin_rides'),sb.rpc('admin_bookings'),sb.rpc('admin_topups')]);
+if(d.error)throw d.error;ADM={dash:d.data,vfs:v.data||[],users:u.data||[],rides:r.data||[],books:b.data||[],tups:tp&&tp.data||[]};admR()}catch(x){e.innerHTML=`<div class="card"><span class="er">${esc(x.message||'حصلت مشكلة')}</span></div>`}}
 function admR(){const e=$('adm');if(!e||!ADM)return;const d=ADM.dash;
 const st=(l,v,ic)=>sc(l,v,ic);
 let h=`<div class="row"><b>نظرة عامة</b><button class="btn g" style="min-height:36px" onclick="admLoad()">تحديث</button></div>
 <div class="st">${st('مستخدمين',d.users,'user')}${st('مشاوير',d.rides,'car')}${st('حجوزات',d.bookings,'route')}${st('توثيقات منتظرة',d.pending_verifications,'shield')}</div>
 <span class="mu">${d.users_today} مستخدم جديد النهارده · ${d.rides_open} مشوار شغال · ${d.bookings_active} حجز جاري · ${d.bookings_done} رحلة مكتملة · ${d.verified_drivers} كابتن موثّق</span>
-<div class="card" style="border-inline-start:5px solid var(--ac)"><div class="ct">${uiIcon('wallet')}<b>الماليات (عمولة 15%)</b></div>
+<div class="card" style="border-inline-start:5px solid var(--ac)"><div class="ct">${uiIcon('wallet')}<b>الماليات (عمولة ${ratePct()}%)</b></div>
 <div class="row"><span>إجمالي قيمة الحجوزات</span><b>${d.gross_total} جنيه</b></div>
 <div class="row"><span>دخل التطبيق الكلي</span><b class="pr">${d.revenue_total} جنيه</b></div>
 <div class="row"><span>دخل النهارده</span><b>${d.revenue_today} جنيه</b></div>
@@ -289,6 +293,7 @@ let h=`<div class="row"><b>نظرة عامة</b><button class="btn g" style="min
 <div class="row"><span>أرصدة مشحونة</span><b>${d.topups} جنيه</b></div>
 <div class="row"><span>عمولات محصلة من الكباتن</span><b>${d.commission_collected} جنيه</b></div>
 <span class="mu">متوسط تقييم الكباتن: ${d.ratings_avg} ★ من ${d.ratings_count} تقييم</span></div>`;
+h+=admTop();
 const pend=ADM.vfs.filter(x=>x.status==='pending'),revd=ADM.vfs.filter(x=>x.status!=='pending');
 h+=`<h2>طلبات التوثيق (${pend.length})</h2>`;
 if(!pend.length)h+='<div class="card"><span class="mu">لا توجد طلبات توثيق منتظرة.</span></div>';
@@ -341,7 +346,7 @@ function readTT(pts){const o={};pts.forEach(i=>{const e=$('tt'+i);o[i]=e&&e.valu
 function tte(pts,v){for(let k=1;k<pts.length;k++){const g=mn(v[k])-mn(v[k-1]),m=Math.max(2,Math.round(((OFF[pts[k]]||0)-(OFF[pts[k-1]]||0))*.6));if(g<m)return 'الوقت بين '+PTS[pts[k-1]]+' و'+PTS[pts[k]]+' قليل. المفروض مش أقل من '+m+' دقيقة.'}return ''}
 async function pub(){const car=$('car').value.trim(),pl=$('pl').value.trim(),who=$('who').value.trim(),pts=[...document.querySelectorAll('.pp:checked')].map(e=>+e.value).sort((a,b)=>(OFF[a]||0)-(OFF[b]||0)),price=Math.max(5,+$('price').value||45),seats=Math.max(1,Math.min(4,+$('seats').value||3)),er=$('er');
 if(!car||!pl||!pts.length){er.textContent='اكتب الماركة ورقم اللوحة واختار نقطة ركوب واحدة على الأقل.';return}
-if(PROFILE&&PROFILE.balance<comm(price)){er.textContent='رصيدك مش كفاية، اشحن الأول.';return}
+if(PROFILE&&PROFILE.balance<comm(price)){er.textContent='رصيدك '+PROFILE.balance+' جنيه والعمولة المطلوبة '+comm(price)+' جنيه. اشحن رصيدك الأول.';return}
 const tt=readTT(pts),days=[...document.querySelectorAll('.dy:checked')].map(e=>+e.value);
 const row={route:+$('rt').value,t:tt[pts[0]],tt,ar:tm(tt[pts[pts.length-1]],65-(OFF[pts[pts.length-1]]||0)+5,1),days,pts,dr:+$('dr').value,seats,left:seats,price,car,col:$('col').value,plate:pl,who:who||'أنا',women:$('wo').checked,vb:[...vbs]};
 er.textContent='';const{error}=await sb.from('rides').insert(row);
@@ -454,7 +459,7 @@ ${ME_ANON?`<div class="card"><div class="ct">${uiIcon('shield')}<b>احفظ حس
 function payDefSet(m){S.payDef=m;save();profR()}
 async function upProf(patch){Object.assign(PROFILE,patch);profR();await sb.from('profiles').update(patch).eq('id',ME)}
 function inv(){const u=location.origin+location.pathname+'?ref='+PROFILE.ref_code;const x='جرّب مشوار معايا لمشاركة المشاوير في القاهرة والجيزة: '+u+' — كود الدعوة: '+PROFILE.ref_code+' وهتكسب 20 جنيه رصيد';try{if(navigator.share)navigator.share({text:x}).catch(()=>{});else{navigator.clipboard.writeText(x);toast('اتنسخت الدعوة.')}}catch(e){toast(x)}}
-function help(){return `<div class="card"><div class="ct">${uiIcon('help')}<b>مساعدة وأمان</b></div>${[['الدفع بيتم إزاي؟','بتختار طريقة الدفع عند الحجز: كاش للسواق مباشرة، أو بطاقة بنكية أو محفظة موبايل عبر بوابة دفع آمنة (هتشتغل بشكل كامل عند الإطلاق). عمولة التطبيق بتتخصم من رصيد السواق.'],['لو السواق ما جاش؟','الغي الحجز من تاب رحلتي وبلّغ من نموذج البلاغ تحت.'],['إزاي أحمي نفسي؟','استخدم كود التأكيد، وشارك رحلتك مع حد قريب، وزرار الطوارئ 122 موجود في شاشة الرحلة.'],['العمولة كام؟','15% من سعر كل راكب، بتتخصم من رصيد السواق بس (قابلة للتعديل قبل الإطلاق).'],['ينفع ألغي؟','أيوه من تاب رحلتي في أي وقت قبل ما تركب.']].map(x=>`<details class="fq"><summary>${x[0]}</summary><p class="mu">${x[1]}</p></details>`).join('')}</div><div class="card"><div class="ct">${uiIcon('help')}<b>بلّغ عن مشكلة</b></div><select id="rpk" aria-label="نوع المشكلة"><option>مشكلة مع سواق</option><option>مشكلة مع راكب</option><option>مشكلة في الدفع أو الرصيد</option><option>اقتراح</option></select><textarea id="rpx" rows="3" aria-label="التفاصيل" placeholder="احكيلنا إيه اللي حصل"></textarea><button class="btn" onclick="rpr()">ابعت البلاغ</button></div>`}
+function help(){return `<div class="card"><div class="ct">${uiIcon('help')}<b>مساعدة وأمان</b></div>${[['الدفع بيتم إزاي؟','بتختار طريقة الدفع عند الحجز: كاش للسواق مباشرة، أو بطاقة بنكية أو محفظة موبايل عبر بوابة دفع آمنة (هتشتغل بشكل كامل عند الإطلاق). عمولة التطبيق بتتخصم من رصيد السواق.'],['لو السواق ما جاش؟','الغي الحجز من تاب رحلتي وبلّغ من نموذج البلاغ تحت.'],['إزاي أحمي نفسي؟','استخدم كود التأكيد، وشارك رحلتك مع حد قريب، وزرار الطوارئ 122 موجود في شاشة الرحلة.'],['العمولة كام؟',ratePct()+'% من سعر كل راكب، بتتخصم من رصيد السواق بس.'],['ينفع ألغي؟','أيوه من تاب رحلتي في أي وقت قبل ما تركب.']].map(x=>`<details class="fq"><summary>${x[0]}</summary><p class="mu">${x[1]}</p></details>`).join('')}</div><div class="card"><div class="ct">${uiIcon('help')}<b>بلّغ عن مشكلة</b></div><select id="rpk" aria-label="نوع المشكلة"><option>مشكلة مع سواق</option><option>مشكلة مع راكب</option><option>مشكلة في الدفع أو الرصيد</option><option>اقتراح</option></select><textarea id="rpx" rows="3" aria-label="التفاصيل" placeholder="احكيلنا إيه اللي حصل"></textarea><button class="btn" onclick="rpr()">ابعت البلاغ</button></div>`}
 async function rpr(){const t=$('rpx').value.trim();if(!t)return toast('اكتب تفاصيل المشكلة الأول.');await sb.from('reports').insert({kind:$('rpk').value,body:t});$('rpx').value='';toast('وصلنا بلاغك. هنرد عليك.')}
 
 // ---------- wallet ----------
@@ -467,17 +472,19 @@ const wstep=['المبلغ','طريقة الدفع','التأكيد'];
 function wsr(){if(!wo)return;const w=wst,bal=PROFILE?PROFILE.balance:0,low=bal<30,cmv=Math.max(1,Math.round(45*.15)),ct=s=>`<div style="text-align:center">${s}</div>`;
 const head=`<div class="row"><b>محفظة العمولة</b><button class="btn g" style="min-height:36px" onclick="wcl()">إغلاق</button></div><div class="wh"><div><small>رصيدك</small><div><b>${bal}</b> <small>جنيه</small></div></div><span class="chip" style="background:rgba(255,255,255,.2);color:#fff">${low?'رصيد قليل':'رصيد كويس'}</span></div><div class="wt"><button aria-pressed="${w.t==='n'}" onclick="wst.t='n';wsr()">شحن رصيد</button><button aria-pressed="${w.t==='h'}" onclick="wst.t='h';wsr()">العمليات</button></div>`;
 let body='',foot='';
-if(w.t==='h')body=TX.length?TX.map(x=>`<div class="row"><div class="row" style="justify-content:flex-start;gap:10px"><span class="av sm" style="background:${x.kind==='in'?'var(--ac)':'#6B7280'}">${x.kind==='in'?'+':'−'}</span><div><b style="font-weight:400">${esc(x.label)}</b><div class="mu">${ago(x.created_at)}</div></div></div><b style="color:${x.kind==='in'?'var(--ac)':'var(--tx)'}">${x.kind==='in'?'+':'−'}${x.amount}</b></div>`).join(''):'<span class="mu">لسه مفيش عمليات.</span>';
-else if(w.go===2){body=`<div class="okc"><svg viewBox="0 0 24 24" width="40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>${ct(`<b style="font-size:20px">اتضاف ${w.a} جنيه</b>`)}${ct(`<span class="mu">رصيدك دلوقتي ${bal} جنيه.</span>`)}`;foot=`<button class="btn" onclick="wcl()">تمام</button>`}
-else if(w.go===1){body=`<div class="radar"><i></i><i></i><b></b></div>${ct('<b>بنضيف رصيدك...</b>')}`}
+const tupRow=x=>`<div class="row"><div class="row" style="justify-content:flex-start;gap:10px"><span class="av sm" style="background:${x.status==='approved'?'var(--ac)':x.status==='rejected'?'var(--er)':'#C2410C'}">${x.status==='approved'?'✓':x.status==='rejected'?'✕':'…'}</span><div><b style="font-weight:400">طلب شحن ${x.amount} جنيه</b><div class="mu">${esc(x.method||'')} · ${x.status==='pending'?'منتظر تأكيد التحويل':x.status==='approved'?'اتأكد واتضاف':'اترفض'} · ${ago(x.created_at)}</div></div></div><b>${x.status==='approved'?'+'+x.amount:''}</b></div>`;
+if(w.t==='h')body=(MYTUPS.length?`<div class="card" style="margin:0">${MYTUPS.map(tupRow).join('')}</div>`:'')+(TX.length?TX.map(x=>`<div class="row"><div class="row" style="justify-content:flex-start;gap:10px"><span class="av sm" style="background:${x.kind==='in'?'var(--ac)':'#6B7280'}">${x.kind==='in'?'+':'−'}</span><div><b style="font-weight:400">${esc(x.label)}</b><div class="mu">${ago(x.created_at)}</div></div></div><b style="color:${x.kind==='in'?'var(--ac)':'var(--tx)'}">${x.kind==='in'?'+':'−'}${x.amount}</b></div>`).join(''):'<span class="mu">لسه مفيش عمليات.</span>');
+else if(w.go===2){body=`<div class="okc"><svg viewBox="0 0 24 24" width="40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>${ct(`<b style="font-size:20px">طلب شحن ${w.a} جنيه اتسجل</b>`)}${ct(`<span class="mu">رصيدك دلوقتي ${bal} جنيه. الرصيد هيتضاف بعد ما نتأكد من التحويل.</span>`)}`;foot=`<button class="btn" onclick="wcl()">تمام</button>`}
+else if(w.go===1){body=`<div class="radar"><i></i><i></i><b></b></div>${ct('<b>بنسجل طلب الشحن...</b>')}`}
 else{const sp=`<div class="sp">${[1,2,3].map(i=>`<span class="${w.s>=i?'on':''}">${i}</span>${i<3?`<i class="${w.s>i?'on':''}"></i>`:''}`).join('')}</div><b>${wstep[w.s-1]}</b>`;
 if(w.s===1){body=sp+`${ct(`<b style="font-size:36px">${w.a||0} <span class="mu">جنيه</span></b>`)}<div class="am">${[50,100,200,500].map(x=>`<button aria-pressed="${!w.c&&w.a===x}" onclick="wst.a=${x};wst.c=false;wsr()">${x}</button>`).join('')}</div>${w.c?`<input type="number" inputmode="numeric" aria-label="مبلغ تاني" placeholder="من 20 لـ 2000" value="${[50,100,200,500].includes(w.a)?'':w.a}" oninput="wst.a=+this.value||0;wsn()">`:`<button class="btn g" onclick="wst.c=true;wsr()">مبلغ تاني</button>`}${ct(`<span class="mu">يكفي تقريباً لـ ${Math.floor((w.a||0)/cmv)} راكب بسعر 45 جنيه (عمولة ${cmv} جنيه للراكب).</span>`)}`;foot=`<button class="btn" id="wn" onclick="wg(2)" ${w.a>=20&&w.a<=2000?'':'disabled'}>التالي</button>`}
-else if(w.s===2){body=sp+WM.map((x,i)=>`<button class="pp2" aria-pressed="${w.m===i}" onclick="wst.m=${i};wsr()"><b>${x[0]}</b><span class="tick"></span></button>`).join('')+(w.m!==null?`<div class="card" style="margin:0"><span class="mu">${WM[w.m][1]}: <b>[بيتحدد قبل الإطلاق]</b></span><span class="mu">المبلغ: <b>${w.a} جنيه</b></span><div class="cp"><span>${w.ref}</span><button class="btn g" style="min-height:36px" onclick="cpy('${w.ref}')">نسخ الكود</button></div><span class="mu">اكتب الكود ده في ملاحظات التحويل عشان نربطه بحسابك.</span></div>`:'');foot=`<button class="btn g" onclick="wg(1)">رجوع</button><button class="btn" onclick="wg(3)" ${w.m===null?'disabled':''}>التالي</button>`}
-else{body=sp+`<div class="card" style="margin:0"><div class="row"><span class="mu">المبلغ</span><b>${w.a} جنيه</b></div><div class="row"><span class="mu">الطريقة</span><b>${WM[w.m][0]}</b></div><div class="row"><span class="mu">الكود</span><b>${w.ref}</b></div></div><span class="mu">في النسخة دي الشحن بيتحسب فوراً للتجربة. عند الإطلاق الرسمي هترفع إيصال التحويل وبيتراجع قبل إضافة الرصيد.</span>`;foot=`<button class="btn g" onclick="wg(2)">رجوع</button><button class="btn" onclick="wsend()">أكدت التحويل</button>`}}
+else if(w.s===2){body=sp+WM.map((x,i)=>`<button class="pp2" aria-pressed="${w.m===i}" onclick="wst.m=${i};wsr()"><b>${x[0]}</b><span class="tick"></span></button>`).join('')+(w.m!==null?`<div class="card" style="margin:0"><span class="mu">${WM[w.m][1]}: <b>${payNum(WM[w.m][0])||'[بيتحدد قبل الإطلاق]'}</b></span><span class="mu">المبلغ: <b>${w.a} جنيه</b></span><div class="cp"><span>${w.ref}</span><button class="btn g" style="min-height:36px" onclick="cpy('${w.ref}')">نسخ الكود</button></div><span class="mu">اكتب الكود ده في ملاحظات التحويل عشان نربطه بحسابك.</span></div>`:'');foot=`<button class="btn g" onclick="wg(1)">رجوع</button><button class="btn" onclick="wg(3)" ${w.m===null?'disabled':''}>التالي</button>`}
+else{body=sp+`<div class="card" style="margin:0"><div class="row"><span class="mu">المبلغ</span><b>${w.a} جنيه</b></div><div class="row"><span class="mu">الطريقة</span><b>${WM[w.m][0]}</b></div><div class="row"><span class="mu">الكود</span><b>${w.ref}</b></div></div><span class="mu">حوّل المبلغ على الرقم اللي فوق، واكتب الكود ${w.ref} في ملاحظات التحويل، وبعدها اضغط تأكيد. الرصيد بيتضاف بعد ما الإدارة تراجع التحويل.</span>`;foot=`<button class="btn g" onclick="wg(2)">رجوع</button><button class="btn" onclick="wsend()">أكدت التحويل</button>`}}
 $('bk').innerHTML=`<div class="card ws">${head}<div class="wb">${body}</div>${foot?`<div class="wf">${foot}</div>`:''}</div>`}
-async function wsend(){wst.go=1;wsr();const{data,error}=await sb.rpc('topup_wallet',{p_amount:wst.a,p_method:WM[wst.m][0],p_ref:wst.ref});
+function payNum(m){return m==='فودافون كاش'?(CFG.topup_vodafone||''):m==='إنستا باي'?(CFG.topup_instapay||''):''}
+async function wsend(){wst.go=1;wsr();const{data,error}=await sb.rpc('request_topup',{p_amount:wst.a,p_method:WM[wst.m][0],p_ref:wst.ref});
 if(error){wst.go=0;wsr();return toast(error.message)}
-PROFILE.balance=data;await refreshTx();wst.go=2;wsr();render()}
+if(data&&data.balance!=null&&PROFILE)PROFILE.balance=data.balance;await refreshTups();await refreshTx();wst.go=2;wsr();render()}
 // ---------- ride requests ----------
 function rqf(){bk=null;$('bk').innerHTML=`<div class="card" style="max-height:88vh;overflow:auto"><div class="row"><b>اطلب مشوار</b><button class="btn g" style="min-height:36px" onclick="closeBk()">إغلاق</button></div><span class="mu">اكتب اللي محتاجه والسواقين اللي معدّيين على طريقك هيشوفوه.</span><label for="rqp">هتركب منين؟</label><select id="rqp">${pgOpts()}</select><label for="rqd2">رايح فين؟</label><select id="rqd2">${og()}</select><label for="rqt">الميعاد</label><input id="rqt" type="time" value="07:30"><button class="btn" onclick="rqs()">ابعت الطلب</button></div>`;$('rqp').value=$('f').value||3;$('rqd2').value=$('df').value||8}
 async function rqs(){const row={p:+$('rqp').value,d:+$('rqd2').value,t:norm($('rqt').value||'07:30'),who:(PROFILE&&PROFILE.name)||'أنا'};
@@ -614,6 +621,43 @@ const originalAdmR=admR;
 admR=function(){originalAdmR();if(IS_ADMIN){$('adm').insertAdjacentHTML('afterbegin','<div id="admin-reports" class="card"><b>بلاغات الأمان والمشاكل</b><span class="mu">بنحمّل البلاغات...</span></div>');loadAdminReports()}};
 async function loadAdminReports(){if(!IS_ADMIN)return;const{data,error}=await sb.rpc('admin_trip_reports');const e=$('admin-reports');if(!e)return;e.innerHTML='<b>بلاغات الأمان والمشاكل</b>'+(error?'<span class="er">تعذر تحميل البلاغات. اضغط تحديث.</span>':(data||[]).map(x=>`<details><summary>#${x.id} · ${REPORT_KIND[x.kind]||''} · ${REPORT_STATUS[x.status]||''}</summary><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.body)}</p><span class="mu">${esc(x.user_id)}${x.booking_id?' · حجز #'+x.booking_id:''} · ${ago(x.created_at)}</span><div class="row">${['open','reviewing','resolved'].map(s=>`<button class="btn g" onclick="adminSetReport(${x.id},'${s}')">${REPORT_STATUS[s]}</button>`).join('')}</div></details>`).join('')||'<span class="mu">مفيش بلاغات.</span>')}
 async function adminSetReport(id,status){if(!IS_ADMIN)return;const{error}=await sb.rpc('admin_report_status',{p_id:id,p_status:status});if(error)return toast('الحالة متحفظتش.');await loadAdminReports();toast('اتحدثت حالة البلاغ.')}
+function admTop(){const d=(ADM&&ADM.dash)||{};
+const tups=(ADM&&ADM.tups)||[],pend=tups.filter(x=>x.status==='pending');
+let h=`<div class="card" style="border-inline-start:5px solid #C2410C"><div class="ct">${uiIcon('wallet')}<b>أرصدة الكباتن</b></div>
+<div class="row"><span>طلبات شحن منتظرة</span><b class="pr">${d.pending_topups||0}${d.pending_topup_amount?' · '+d.pending_topup_amount+' جنيه':''}</b></div>
+<div class="row"><span>نسبة العمولة</span><b>${ratePct()}%</b></div>
+<div class="row"><span>الرصيد الترحيبي</span><b>${CFG.welcome_credit||0} جنيه</b></div></div>`;
+h+=`<h2>طلبات شحن الرصيد (${pend.length})</h2>`;
+h+=pend.length?pend.map(x=>`<div class="card"><div class="row"><b>${esc(x.name||'كابتن')}</b><b class="pr">${x.amount} جنيه</b></div>
+<div class="mu">${esc(x.method||'')}${x.ref?' · كود '+esc(x.ref):''} · ${ago(x.created_at)} · رصيده دلوقتي ${x.balance||0} جنيه</div>
+<textarea class="atx" id="tn_${x.id}" rows="1" placeholder="ملاحظة (اختياري)"></textarea>
+<div class="row"><button class="btn" style="flex:1" onclick="admTopup(${x.id},'approve')">أكد التحويل وضيف الرصيد</button><button class="btn g" style="flex:1" onclick="admTopup(${x.id},'reject')">رفض</button></div></div>`).join(''):'<div class="card"><span class="mu">لا توجد طلبات شحن منتظرة.</span></div>';
+const done=tups.filter(x=>x.status!=='pending');
+if(done.length)h+=`<div class="card"><b>طلبات اتراجعت</b>${done.slice(0,10).map(x=>`<div class="row"><span>${esc(x.name||'كابتن')} · ${x.amount} جنيه</span><span class="chip ${x.status==='approved'?'ok':'no'}">${x.status==='approved'?'اتأكد':'اترفض'}</span></div>`).join('')}</div>`;
+h+=`<h2>شحن يدوي</h2><div class="card"><span class="mu">لو الفلوس وصلتك كاش أو من بره التطبيق، ضيف الرصيد هنا على طول. اكتب مبلغ بالسالب لو عايز تخصم.</span>
+<label for="cbu">المستخدم</label><select id="cbu">${((ADM&&ADM.users)||[]).map(u=>`<option value="${u.id}">${esc(u.name||u.id.slice(0,8))} · ${u.balance||0} جنيه</option>`).join('')}</select>
+<label for="cba">المبلغ</label><input id="cba" type="number" value="100">
+<label for="cbn">ملاحظة</label><input id="cbn" placeholder="مثلاً: فودافون كاش 01097510595">
+<button class="btn" onclick="admCredit()">أضف الرصيد</button></div>`;
+h+=`<h2>إعدادات العمولة</h2><div class="card">
+<label for="st_rate">نسبة العمولة (%)</label><input id="st_rate" type="number" step="0.5" value="${ratePct()}">
+<label for="st_wel">الرصيد الترحيبي للحساب الجديد (جنيه)</label><input id="st_wel" type="number" value="${CFG.welcome_credit||0}">
+<label for="st_vf">رقم فودافون كاش اللي الكباتن تحوّل عليه</label><input id="st_vf" dir="ltr" value="${esc(CFG.topup_vodafone||'')}">
+<label for="st_ip">عنوان إنستا باي</label><input id="st_ip" dir="ltr" value="${esc(CFG.topup_instapay||'')}">
+<button class="btn" onclick="admSaveSettings()">حفظ الإعدادات</button></div>`;
+return h}
+async function admTopup(id,a){const el=$('tn_'+id),note=el?el.value.trim():'';
+const{data,error}=await sb.rpc('admin_topup_review',{p_id:id,p_action:a,p_note:note||null});
+if(error)return toast(error.message);toast(a==='approve'?'اتضاف الرصيد للكابتن.':'اترفض الطلب.');await admLoad();render()}
+async function admCredit(){const u=$('cbu')?$('cbu').value:'',a=+($('cba')?$('cba').value:0)||0,n=$('cbn')?$('cbn').value.trim():'';
+if(!u||!a)return toast('اختار المستخدم واكتب مبلغ.');
+const{data,error}=await sb.rpc('admin_credit_balance',{p_user:u,p_amount:a,p_note:n||null});
+if(error)return toast(error.message);toast('رصيده دلوقتي '+((data&&data.balance)||'')+' جنيه.');await admLoad();render()}
+async function admSaveSettings(){const r=+($('st_rate')?$('st_rate').value:0)/100,w=+($('st_wel')?$('st_wel').value:0),v=$('st_vf')?$('st_vf').value.trim():'',i=$('st_ip')?$('st_ip').value.trim():'';
+for(const[k,val] of [['commission_rate',String(r)],['welcome_credit',String(w)],['topup_vodafone',v],['topup_instapay',i]]){
+  const{error}=await sb.rpc('admin_set_setting',{p_key:k,p_value:val});if(error)return toast(error.message)}
+toast('اتحفظت الإعدادات.');await loadConfig();await admLoad();render()}
+
 // Make the invitation link open the driver tab after the existing authentication flow.
 const originalRouteFromLink=routeFromLink;
 routeFromLink=function(){originalRouteFromLink();if(DRIVER_ENTRY){S.ob=1;save();tab(2)}};
@@ -624,6 +668,7 @@ routeFromLink=function(){originalRouteFromLink();if(DRIVER_ENTRY){S.ob=1;save();
   $('rt').innerHTML=R.map((r,i)=>`<option value="${i}">${r.n}</option>`).join('');
   $('dr').innerHTML=og();$('df').innerHTML='<option value="">كل الأماكن</option>'+og();
   ttRender();cm();
+  await loadConfig();
   const auHashErr=/[?&]error=/.test(location.hash);
   const{data:{session}}=await sb.auth.getSession();
   if(/[#&]type=recovery/.test(location.hash))auRecovery();

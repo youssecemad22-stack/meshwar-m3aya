@@ -1,0 +1,20 @@
+name: Supabase keep-alive
+# Free-tier Supabase pauses a project after ~1 week without database activity.
+# This job runs one cheap read a day so the app backend stays awake.
+# The key below is the project's public anon key, the same one the web app ships.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read one row from the public directory view
+        run: |
+          code=$(curl -s -o /tmp/out.json -w '%{http_code}' \
+            'https://dbvzfcerkbhdolmocujm.supabase.co/rest/v1/public_profile_names?select=id&limit=1' \
+            -H 'apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRidnpmY2Vya2JoZG9sbW9jdWptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDIxNjAsImV4cCI6MjExMDIxODE2MH0.Bb7HzibF8dd_aSh0V_rxtpT6Byw6lH-ERnPZ9nYQcWc')
+          echo "HTTP $code"
+          head -c 200 /tmp/out.json || true
+          test "$code" = "200"
