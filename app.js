@@ -728,7 +728,7 @@ const walletBalance=()=>+(WALLET.wallet||0);
 function rwNum(m){return m==='فودافون كاش'?(CFG.topup_vodafone||''):m==='إنستا باي'?(CFG.topup_instapay||''):''}
 function walletCardHTML(){const b=walletBalance(),pend=(WALLET.pending||[]).length;
 return `<div class="ct">${uiIcon('wallet')}<b>محفظة الرصيد</b></div><div class="row"><span class="mu">رصيدك</span><b class="pr" style="font-size:24px">${b} جنيه</b></div><span class="mu">${pend?`عندك ${pend} طلب شحن مستني التأكيد.`:'تشحن بالتحويل على فودافون كاش أو إنستا باي، وبعد ما نتأكد التحويل الرصيد بيتضاف وتقدر تدفع بيه مشاويرك.'}</span><button class="btn" onclick="rwOpen()">اشحن الرصيد</button>${b>0?'<span class="mu">تقدر تدفع من الرصيد عند الحجز، والكاش لسه موجود لو الرصيد خلص.</span>':''}`}
-function rwOpen(){RW={on:true,step:1,amount:100,custom:'',method:null,busy:false};rwRender();walletLoad().then(()=>{if(RW.on)rwRender()})}
+function rwOpen(){const lm=lastMethodGet('rw'),li=RWM.findIndex(x=>x[0]===lm);RW={on:true,step:1,amount:100,custom:'',method:li<0?null:li,busy:false};rwRender();walletLoad().then(()=>{if(RW.on)rwRender()})}
 function rwClose(){RW.on=false;bk=null;$('bk').innerHTML=''}
 function rwRender(){if(!RW.on)return;const w=RW,ct=s=>`<div style="text-align:center">${s}</div>`;
 const head=`<div class="row"><b>${uiIcon('wallet')} محفظة الرصيد</b><button class="btn g" style="min-height:36px" onclick="rwClose()">إغلاق</button></div>`;
@@ -755,7 +755,7 @@ $('bk').innerHTML=`<div class="card ws">${head}<div class="wb">${body}</div><div
 function rwAmount(){return RW.custom?Math.max(0,Math.round(+RW.custom||0)):RW.amount}
 function rwSetAmount(x){RW.amount=x;RW.custom='';rwRender()}
 function rwCustom(v){RW.custom=v;rwRender()}
-function rwSetMethod(i){RW.method=i;rwRender()}
+function rwSetMethod(i){RW.method=i;lastMethodSet('rw',RWM[i][0]);rwRender()}
 function rwNext(){const a=rwAmount();if(a<20||a>5000)return toast('المبلغ من ٢٠ لـ ٥٠٠٠ جنيه');RW.step=2;rwRender()}
 function rwBack(){RW.step=1;rwRender()}
 async function rwSend(){if(RW.method===null||RW.busy)return;RW.busy=true;rwRender();
@@ -790,7 +790,7 @@ setTimeout(()=>{walletLoad()},2500);
 let TXF={on:false,bid:null,data:null,method:null,busy:false}, CPTX=[], ADMTX=[];
 const TXM=[['vodafone','فودافون كاش'],['instapay','إنستا باي']];
 async function payTarget(bid){const{data,error}=await sb.rpc('pay_target',{p_booking:bid});if(error){toast(error.message);return null}return data}
-function payOpen(bid){TXF={on:true,bid:bid,data:null,method:null,busy:false};txRender();payTarget(bid).then(d=>{if(!TXF.on)return;TXF.data=d;txRender()})}
+function payOpen(bid){TXF={on:true,bid:bid,data:null,method:lastMethodGet('tx'),busy:false};txRender();payTarget(bid).then(d=>{if(!TXF.on)return;TXF.data=d;txRender()})}
 function txClose(){TXF.on=false;bk=null;$('bk').innerHTML=''}
 function txRender(){if(!TXF.on)return;const t=TXF,d=t.data,ct=s=>`<div style="text-align:center">${s}</div>`;
 const head=`<div class="row"><b>${uiIcon('wallet')} دفع المشوار</b><button class="btn g" style="min-height:36px" onclick="txClose()">إغلاق</button></div>`;
@@ -807,7 +807,7 @@ else{
   foot=`<button class="btn" ${ok&&!t.busy?'':'disabled'} onclick="txSent()">${t.busy?'بنبعت...':'حوّلت المبلغ · علّم كابتن'}</button>${d.payment_status==='sent'?`<button class="btn g" style="border:0" onclick="txSent()">بعتها تاني</button>`:''}`;
 }
 $('bk').innerHTML=`<div class="card ws">${head}<div class="wb">${body}</div><div class="wf">${foot}</div></div>`}
-function txMethod(m){TXF.method=m;txRender()}
+function txMethod(m){TXF.method=m;lastMethodSet('tx',m);txRender()}
 async function txSent(){if(!TXF.method||TXF.busy)return;TXF.busy=true;txRender();
 const{error}=await sb.rpc('pay_sent',{p_booking:TXF.bid,p_method:TXF.method});TXF.busy=false;
 if(error){txRender();return toast(error.message)}
@@ -857,18 +857,19 @@ function openPayApp(kind,num){
   let left=false;
   const onVis=()=>{if(document.hidden)left=true};
   document.addEventListener('visibilitychange',onVis);
-  const box=$('appfb');
-  if(box)box.innerHTML='';
   try{location.href=appTarget(kind)}catch(e){}
   setTimeout(()=>{document.removeEventListener('visibilitychange',onVis);if(left||document.hidden)return;
-    const b=$('appfb');if(!b)return;
-    b.innerHTML=kind==='vodafone'
-      ? `<div class="card" style="margin:0"><span class="mu">التطبيق مفتحش. تقدر تطلب <b>*9#</b> من الموبايل وتختار تحويل، أو تنسخ الرقم وتلصقه في التطبيق.</span><a class="btn" href="tel:*9%23" style="text-align:center;text-decoration:none">اطلب *9#</a><button class="btn g" onclick="copyText('${esc(num)}')">انسخ الرقم</button></div>`
-      : `<div class="card" style="margin:0"><span class="mu">التطبيق مفتحش. افتح إنستاباي من موبايلك وابعت على العنوان ده، أو انسخه.</span><button class="btn g" onclick="copyText('${esc(num)}')">انسخ العنوان</button></div>`;
+    const b=$('appfb');if(!b||b.querySelector('.fbp'))return;
+    b.insertAdjacentHTML('beforeend',kind==='vodafone'
+      ? `<div class="card fbp" style="margin:0"><span class="mu">التطبيق مفتحش. تقدر تطلب <b>*9#</b> من الموبايل وتختار تحويل، أو تنسخ الرقم وتلصقه في التطبيق.</span><a class="btn" href="tel:*9%23" style="text-align:center;text-decoration:none">اطلب *9#</a><button class="btn g" onclick="copyText('${esc(num)}')">انسخ الرقم</button></div>`
+      : `<div class="card fbp" style="margin:0"><span class="mu">التطبيق مفتحش. افتح إنستاباي من موبايلك وابعت على العنوان ده، أو انسخه.</span><button class="btn g" onclick="copyText('${esc(num)}')">انسخ العنوان</button></div>`);
   },1700);
 }
+function lastMethodGet(k){try{return localStorage.getItem('mm_last_'+k)||null}catch(e){return null}}
+function lastMethodSet(k,v){try{localStorage.setItem('mm_last_'+k,v)}catch(e){}}
+function oneTap(kind,num){if(!num)return toast('مفيش رقم مسجل');copyText(num);openPayApp(kind,num)}
 function appBtns(kind,num){const label=kind==='instapay'?'إنستاباي':'فودافون كاش';
-  return `<div id="appfb">${isPhoneApp()?`<button class="btn g" onclick="openPayApp('${kind}','${esc(num||'')}')">افتح تطبيق ${label}</button>`:''}<button class="btn g" onclick="copyText('${esc(num||'')}')">انسخ ${kind==='instapay'?'العنوان':'الرقم'}</button></div>`}
+  return `<div id="appfb">${isPhoneApp()?`<button class="btn" onclick="oneTap('${kind}','${esc(num||'')}')">افتح ${label} · الرقم بيتنسخ لوحده</button>`:`<button class="btn g" onclick="copyText('${esc(num||'')}')">انسخ ${kind==='instapay'?'العنوان':'الرقم'}</button>`}</div>`}
 
 
 // ---------- admin: numbers first, one place for everything waiting ----------
