@@ -447,8 +447,8 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
 @media(min-width:1024px){
   :root{--rail:248px}
   body{padding-top:0}
-  .nav{top:0;bottom:0;left:auto;right:auto;inset-inline-start:0;width:var(--rail);height:100dvh;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:4px;padding:16px 14px 24px;border-top:0;border-inline-end:1px solid var(--bd);background:var(--card);z-index:30}
-  .nav button{flex:0 0 48px;width:100%;max-width:100%;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;height:48px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:750}
+  .nav{top:0;bottom:0;left:auto;right:auto;inset-inline-start:0;width:var(--rail);height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:stretch;gap:4px;padding:16px 14px 24px;border-top:0;border-inline-end:1px solid var(--bd);background:var(--card);z-index:30}
+  .nav button{flex:none;width:auto;max-width:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;height:48px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:750}
   .nav button .ico{width:20px;height:20px;flex:0 0 20px}
   .nav button[aria-selected="true"]{background:var(--soft);color:var(--ac)}
   .navbrand{display:flex;align-items:center;gap:10px;padding:4px 10px 16px;font-weight:850;font-size:16px;color:var(--tx)}
