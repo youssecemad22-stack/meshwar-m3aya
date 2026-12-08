@@ -704,7 +704,7 @@ async function supSend(){
   const nm=(PROFILE&&(PROFILE.name||''))||null;
   const ph=(PROFILE&&(PROFILE.em_phone||PROFILE.phone||''))||null;
   const btn=event&&event.target;if(btn){btn.disabled=true}
-  const{error}=await sb.from('trip_reports').insert({booking_id:null,kind:k,body:b,contact_name:nm,contact_phone:ph});
+  const{error}=await sb.rpc('support_report',{p_kind:k,p_body:b});
   if(btn){btn.disabled=false}
   if(error){if(er)er.textContent='البلاغ متبعتش. اتأكد من الاتصال وحاول تاني.';return}
   supClose();$('supb').value='';toast('وصلنا بلاغك. هنرجعلك عليه.');
