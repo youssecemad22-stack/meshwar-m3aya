@@ -50,14 +50,14 @@ const DN=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمع
 const VB=['هادي','رغّاي','موسيقى هادية','تكييف','ممنوع تدخين','شنطة كبيرة'];
 const VF=['رخصة القيادة','رخصة العربية','الرقم القومي'];
 const WM=[['إنستا باي','حوّل على عنوان إنستا باي'],['فودافون كاش','حوّل على رقم المحفظة'],['فوري','ادفع بكود الدفع'],['تحويل بنكي','حوّل على الحساب']];
-const PAYM=[['cash','كاش للسواق','ادفع للسواق مباشرة عند الركوب','cash'],['card','بطاقة بنكية','فيزا / ماستركارد عبر بوابة دفع آمنة','card'],['wallet','محفظة موبايل','فودافون كاش ومحافظ أخرى','phone']];
+const PAYM=[['cash','كاش للسواق','ادفع للسواق مباشرة عند الركوب','cash'],['card','بطاقة بنكية','فيزا / ماستركارد عبر بوابة دفع آمنة','card'],['wallet','رصيد المحفظة','ادفع من رصيدك جوه التطبيق','wallet']];
 let pm='cash';
 const payOf=b=>(S.pay&&S.pay[b.bid])||'cash';
 const payName=m=>{const x=PAYM.find(y=>y[0]===m);return x?x[1]:m};
 const payIcon=m=>{const x=PAYM.find(y=>y[0]===m);return x?x[3]:'cash'};
 const payDisp=m=>m==='card'?'الدفع ببطاقة بنكية':m==='wallet'?'الدفع بمحفظة موبايل':'الدفع كاش للسواق';
 const payLine=m=>m==='card'?'الدفع ببطاقة بنكية · يُخصم عند القبول (تجريبي)':m==='wallet'?'الدفع بمحفظة موبايل · يُخصم عند القبول (تجريبي)':'الدفع كاش للسواق عند الركوب';
-const payNote=()=>pm==='cash'?'':'الدفع الإلكتروني في وضع التجربة حاليًا: لن يُخصم أي مبلغ حقيقي.';
+const payNote=()=>pm==='cash'?'':pm==='wallet'?('الدفع من محفظتك جوه التطبيق · رصيدك '+walletBalance()+' جنيه'+(walletBalance()<Math.round(off*(wkf?5*.9:1))?' · الرصيد مش كافي، اشحن الأول أو ادفع كاش':'')):'الدفع الإلكتروني في وضع التجربة حاليًا: لن يُخصم أي مبلغ حقيقي.';
 const SO=[['m','الأنسب ليك'],['t','الأقرب ميعاد'],['p','الأرخص'],['s','أكتر مقاعد'],['f','المفضلة']];
 const OBS=[['وفّر في مشوارك','بدل 200 جنيه لوحدك، شارك العربية بحوالي 45 جنيه.'],['اركب من أقرب نقطة','نقط تجمع ثابتة على طريقك، والسواق مش بيلف على البيوت.'],['أمان في كل مشوار','كود تأكيد، مشاركة الرحلة مع حد قريب، وزرار طوارئ.']];
 const K='carpool-live-v1',$=i=>document.getElementById(i);
@@ -252,10 +252,11 @@ if(error){$('bkc').innerHTML=`<b>مش قادرين نحجز دلوقتي</b><spa
 await refreshMyBooks();render();
 const b=MYBOOKS.find(x=>x.bid===data.id);
 S.pay=S.pay||{};S.pay[data.id]=pm;save();
+if(pm==='wallet'){const wr=await sb.rpc('wallet_charge_booking',{p_booking:data.id});if(wr.error)toast(wr.error.message);else await walletLoad()}
 if(data.status==='accepted'){finGo(b)}
 else{$('bkc').innerHTML=`<div class="radar"><i></i><i></i><b></b></div><p class="mu" style="text-align:center">${pm==='cash'?'عرضك عند السواق. هنقفل النافذة دي وهنبلغك برده فوراً.':'عرضك عند السواق والمبلغ محجوز على '+payName(pm)+'. هيتحسم لما السواق يقبل (وضع تجريبي)، وهنبلغك برده فوراً.'}</p><button class="btn" onclick="closeBk();tab(3)">تمام</button>`;ntf('اتبعت عرضك للسواق: '+off+' جنيه')}}
 async function rConfirm(bid){const{error}=await sb.rpc('rider_respond',{p_booking:bid,p_action:'confirm'});if(error)return toast(error.message);await refreshMyBooks();const b=MYBOOKS.find(x=>x.bid===bid);if(b)finGo(b);render()}
-async function cancelBk(bid){const{error}=await sb.rpc('rider_respond',{p_booking:bid,p_action:'cancel'});if(error)return toast(error.message);if(S.trip&&S.trip.bid===bid){S.trip=null;save()}await refreshAll();render();toast('اتلغى الحجز.')}
+async function cancelBk(bid){const{error}=await sb.rpc('rider_respond',{p_booking:bid,p_action:'cancel'});if(error)return toast(error.message);if(S.trip&&S.trip.bid===bid){S.trip=null;save()}await walletRefund(bid);await refreshAll();render();toast('اتلغى الحجز.')}
 function cancelRide(rid){const b=MYBOOKS.find(x=>x.rid===rid&&['pending','countered','accepted','onboard'].includes(x.st));if(b)cancelBk(b.bid)}
 function finGo(b){if(!b)return;S.trip={...b,at:Date.now(),st:'c'};save();closeBk();render();tab(3);toast('السواق وافق. شوف رحلتك.')}
 async function det(id){const r=RIDES.find(x=>x.id===id);if(!r||r.demo)return toast('المشوار ده غير متاح للحجز.');const c=R[r.r].c,sv=Math.max(0,200-r.price);
@@ -717,3 +718,69 @@ function supWa(){
   t+='. محتاج مساعدة عاجلة في تطبيق مشوار معايا.';
   location.href='https://wa.me/201142257688?text='+encodeURIComponent(t);
 }
+
+
+// ---------- rider wallet: prepaid balance, top-ups, paying a ride from it ----------
+let RW={on:false,step:1,amount:100,custom:'',method:null,busy:false}, WALLET={wallet:0,pending:[],tx:[]};
+const RWM=[['فودافون كاش','حوّل على رقم المحفظة'],['إنستا باي','حوّل على عنوان إنستا باي']];
+async function walletLoad(){try{const{data,error}=await sb.rpc('wallet_summary');if(!error&&data){WALLET=data;if(PROFILE)PROFILE.wallet=+data.wallet||0}}catch(e){}}
+const walletBalance=()=>+(WALLET.wallet||0);
+function rwNum(m){return m==='فودافون كاش'?(CFG.topup_vodafone||''):m==='إنستا باي'?(CFG.topup_instapay||''):''}
+function walletCardHTML(){const b=walletBalance(),pend=(WALLET.pending||[]).length;
+return `<div class="ct">${uiIcon('wallet')}<b>محفظة الرصيد</b></div><div class="row"><span class="mu">رصيدك</span><b class="pr" style="font-size:24px">${b} جنيه</b></div><span class="mu">${pend?`عندك ${pend} طلب شحن مستني التأكيد.`:'تشحن بالتحويل على فودافون كاش أو إنستا باي، وبعد ما نتأكد التحويل الرصيد بيتضاف وتقدر تدفع بيه مشاويرك.'}</span><button class="btn" onclick="rwOpen()">اشحن الرصيد</button>${b>0?'<span class="mu">تقدر تدفع من الرصيد عند الحجز، والكاش لسه موجود لو الرصيد خلص.</span>':''}`}
+function rwOpen(){RW={on:true,step:1,amount:100,custom:'',method:null,busy:false};rwRender();walletLoad().then(()=>{if(RW.on)rwRender()})}
+function rwClose(){RW.on=false;bk=null;$('bk').innerHTML=''}
+function rwRender(){if(!RW.on)return;const w=RW,ct=s=>`<div style="text-align:center">${s}</div>`;
+const head=`<div class="row"><b>${uiIcon('wallet')} محفظة الرصيد</b><button class="btn g" style="min-height:36px" onclick="rwClose()">إغلاق</button></div>`;
+const sp=`<div class="sp">${[1,2,3].map(i=>`<span class="${w.step>=i?'on':''}">${i}</span>${i<3?`<i class="${w.step>i?'on':''}"></i>`:''}`).join('')}</div>`;
+let body='',foot='';
+if(w.step===1){
+  body=sp+`${ct(`<b style="font-size:34px">${walletBalance()} <span class="mu">جنيه</span></b><div class="mu">رصيدك الحالي</div>`)}<b>اختار مبلغ الشحن</b><div class="am">${[50,100,200,500].map(x=>`<button aria-pressed="${!w.custom&&w.amount===x}" onclick="rwSetAmount(${x})">${x}</button>`).join('')}</div><input type="number" inputmode="numeric" aria-label="مبلغ تاني" placeholder="مبلغ من ٢٠ لـ ٥٠٠٠" value="${esc(w.custom)}" oninput="rwCustom(this.value)">`;
+  const pend=(WALLET.pending||[]);
+  const tx=(WALLET.tx||[]).slice(0,6);
+  body+=pend.length?`<b>طلبات مستنية</b>`+pend.map(x=>`<div class="row"><span>${x.amount} جنيه · ${esc(x.method||'')}</span><span class="chip">مستني التأكيد</span></div>`).join(''):'';
+  body+=tx.length?`<b>آخر الحركات</b>`+tx.map(x=>`<div class="row"><span>${esc(x.label||'')}<div class="mu">${ago(x.created_at)}</div></span><b style="color:${x.amount>=0?'var(--ac)':'var(--tx)'}">${x.amount>=0?'+':''}${x.amount}</b></div>`).join(''):'';
+  foot=`<button class="btn" onclick="rwNext()">التالي</button>`;
+}
+else if(w.step===2){
+  const amt=rwAmount();
+  body=sp+`${ct(`<b style="font-size:30px">${amt} <span class="mu">جنيه</span></b>`)}<b>حوّل المبلغ على</b>`+RWM.map((x,i)=>{const n=rwNum(x[0]);return `<button class="pp2" aria-pressed="${w.method===i}" onclick="rwSetMethod(${i})"><span><b>${x[0]}</b><br><span class="mu" dir="ltr">${n||'بيتحدد قبل الإطلاق'}</span></span><span class="tick"></span></button>`}).join('')+(w.method!==null?`<div class="card" style="margin:0"><span class="mu">حوّل ${amt} جنيه على <b dir="ltr">${rwNum(RWM[w.method][0])||'—'}</b> من ${RWM[w.method][0]}، وبعد التحويل اضغط الزرار تحت.</span></div>`:'<span class="mu">اختار طريقة التحويل الأول.</span>');
+  foot=`<button class="btn" ${w.method===null||w.busy?'disabled':''} onclick="rwSend()">${w.busy?'بنبعت الطلب...':'حوّلت المبلغ · ابعت الطلب'}</button><button class="btn g" style="border:0" onclick="rwBack()">رجوع</button>`;
+}
+else{
+  body=sp+`<div class="okc"><svg viewBox="0 0 24 24" width="40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>${ct('<b style="font-size:20px">وصلنا طلب الشحن</b>')}<p class="mu" style="text-align:center">هنراجع التحويل ونضيف ${rwAmount()} جنيه لرصيدك. هتلاقي الطلب في حسابك، والرصيد بيتحدث أول ما نتأكد.</p>`;
+  foot=`<button class="btn" onclick="rwClose();render()">تمام</button>`;
+}
+$('bk').innerHTML=`<div class="card ws">${head}<div class="wb">${body}</div><div class="wf">${foot}</div></div>`}
+function rwAmount(){return RW.custom?Math.max(0,Math.round(+RW.custom||0)):RW.amount}
+function rwSetAmount(x){RW.amount=x;RW.custom='';rwRender()}
+function rwCustom(v){RW.custom=v;rwRender()}
+function rwSetMethod(i){RW.method=i;rwRender()}
+function rwNext(){const a=rwAmount();if(a<20||a>5000)return toast('المبلغ من ٢٠ لـ ٥٠٠٠ جنيه');RW.step=2;rwRender()}
+function rwBack(){RW.step=1;rwRender()}
+async function rwSend(){if(RW.method===null||RW.busy)return;RW.busy=true;rwRender();
+const{error}=await sb.rpc('wallet_topup_request',{p_amount:rwAmount(),p_method:RWM[RW.method][0]});
+RW.busy=false;
+if(error){rwRender();return toast(error.message)}
+await walletLoad();RW.step=3;rwRender();if(typeof ntf==='function')ntf('وصلنا طلب شحن '+rwAmount()+' جنيه')}
+async function walletRefund(bid){try{const{error}=await sb.rpc('wallet_refund_booking',{p_booking:bid});if(!error)await walletLoad()}catch(e){}}
+function rwPay(){const tot=Math.round(off*(wkf?5*.9:1)),b=walletBalance();
+$('bk').innerHTML=`<div class="card ws"><div class="row"><b>${uiIcon('wallet')} الدفع من الرصيد</b><button class="btn g" style="min-height:36px" onclick="closeBk()">إلغاء</button></div><div class="wb"><div class="card" style="margin:0"><div class="row"><span class="mu">قيمة المشوار</span><b>${tot} جنيه</b></div><div class="row"><span class="mu">رصيدك</span><b class="pr">${b} جنيه</b></div><div class="row" style="border-top:1px dashed var(--bd);padding-top:6px"><span>هيفضل في رصيدك</span><b>${Math.max(0,b-tot)} جنيه</b></div></div>${b<tot?`<span class="er">رصيدك مش كافي للمشوار ده. اشحن الأول أو اختار الدفع كاش.</span>`:'<span class="mu">المبلغ بيتخصم من رصيدك لما العرض يتبعت، ولو الحجز اتلغى بيرجع لرصيدك تاني.</span>'}</div><div class="wf">${b<tot?`<button class="btn" onclick="rwOpen()">اشحن الرصيد</button><button class="btn g" style="border:0" onclick="closeBk()">رجوع</button>`:`<button class="btn" onclick="send()">ادفع ${tot} جنيه وابعت العرض</button><button class="btn g" style="border:0" onclick="closeBk()">رجوع</button>`}</div></div>`}
+
+const originalProfR=profR;
+profR=function(){originalProfR();const e=$('prof');if(!e)return;const c=document.createElement('div');c.className='card';c.id='rwcard';c.innerHTML=walletCardHTML();e.prepend(c);walletLoad().then(()=>{const x=$('rwcard');if(x)x.innerHTML=walletCardHTML()})};
+
+const originalPayCheckout=payCheckout;
+payCheckout=function(){if(pm==='wallet')return rwPay();return originalPayCheckout()};
+
+async function loadWalletAdmin(){if(!IS_ADMIN)return;const e=$('rwadmin');if(!e)return;const{data,error}=await sb.rpc('admin_wallet_topups');
+if(error){e.innerHTML='<b>شحن محافظ الركاب</b><span class="er">تعذر تحميل الطلبات.</span>';return}
+const L=(data||[]).filter(x=>x.status==='pending'),D=(data||[]).filter(x=>x.status!=='pending');
+e.innerHTML='<b>شحن محافظ الركاب</b>'+(L.length?L.map(x=>`<div class="card" style="margin:0"><div class="row"><div><b style="font-weight:400">${esc(x.name||'راكب')} · ${x.amount} جنيه</b><div class="mu">${esc(x.method||'')} · ${esc(x.phone||'')} · ${ago(x.created_at)}</div></div><span class="chip">مستني</span></div><div class="row"><button class="btn" style="flex:1" onclick="admWalletTopup(${x.id},'approve')">أكد التحويل وضيف الرصيد</button><button class="btn g" style="flex:1" onclick="admWalletTopup(${x.id},'reject')">رفض</button></div></div>`).join(''):'<span class="mu">مفيش طلبات شحن مستنية.</span>')+(D.length?`<details><summary class="mu">طلبات اتراجعت (${D.length})</summary>`+D.slice(0,10).map(x=>`<div class="row"><span>${esc(x.name||'راكب')} · ${x.amount} جنيه</span><span class="chip ${x.status==='approved'?'ok':'no'}">${x.status==='approved'?'اتأكد':'اترفض'}</span></div>`).join('')+'</details>':'')}
+async function admWalletTopup(id,a){const{error}=await sb.rpc('admin_wallet_topup_review',{p_id:id,p_action:a});if(error)return toast(error.message);await loadWalletAdmin();toast(a==='approve'?'اتضاف الرصيد.':'اترفض الطلب.')}
+const originalAdmR2=admR;
+admR=function(){originalAdmR2();if(!IS_ADMIN)return;const e=$('adm');if(!e)return;const d=document.createElement('div');d.className='card';d.id='rwadmin';d.innerHTML='<b>شحن محافظ الركاب</b><span class="mu">بنحمّل الطلبات...</span>';e.insertBefore(d,e.firstChild);loadWalletAdmin()};
+
+const originalOpenBk=openBk;
+openBk=function(id){walletLoad();return originalOpenBk(id)};
+setTimeout(()=>{walletLoad()},2500);
