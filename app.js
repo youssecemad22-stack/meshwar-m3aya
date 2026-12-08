@@ -663,7 +663,9 @@ toast('اتحفظت الإعدادات.');await loadConfig();await admLoad();ren
 const originalRouteFromLink=routeFromLink;
 routeFromLink=function(){originalRouteFromLink();if(DRIVER_ENTRY){S.ob=1;save();tab(2)}};
 
+const killSp=()=>{const s=$('sp');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),500)}};
 (async function boot(){
+  setTimeout(killSp,2500);
   await loadPoints();
   map();selr();
   $('rt').innerHTML=R.map((r,i)=>`<option value="${i}">${r.n}</option>`).join('');
@@ -676,11 +678,12 @@ routeFromLink=function(){originalRouteFromLink();if(DRIVER_ENTRY){S.ob=1;save();
   if(!session&&!/[#&]type=recovery/.test(location.hash))await new Promise(r=>{AU_RES=r;if(auHashErr){auShow('reset');const e=$('aerr');if(e)e.textContent='لينك الاستعادة انتهت صلاحيته أو اتستخدم قبل كده. اطلب لينك جديد.'}else auShow('in')});
   const{data:{user}}=await sb.auth.getUser();
   ME=user&&user.id;ME_ANON=!!(user&&user.is_anonymous);ME_EMAIL=(user&&user.email)||'';
+  killSp();
   if(ME){await loadProfile();await refreshAll(false);await refreshStats();
   try{const{data:ia}=await sb.rpc('is_admin');IS_ADMIN=!!ia;if(IS_ADMIN)$('n6').hidden=false}catch(e){}}
   applyTheme();render();tab(1);routeFromLink();refFromLink();rideFromLink();
   setTimeout(()=>{if(GEO_MANUAL_AT)return;const c=S.geo;if(c&&Date.now()-c.at<9e5){geoApply(c.lat,c.lon,true);geoLocate(false,true)}else geoLocate(false,true)},1400);
-  setTimeout(()=>{$('sp').style.opacity=0;setTimeout(()=>$('sp').remove(),500)},500);
+  setTimeout(()=>{const s=$('sp');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),500)}},500);
   setTimeout(obStart,1300);
   setInterval(poll,15000);
   setInterval(updMap,250);

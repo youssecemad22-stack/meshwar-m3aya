@@ -441,6 +441,8 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
 
 <style id="dsk">
 .navbrand{display:none}
+#au:not([hidden]) ~ .nav{display:none!important}
+@media(min-width:700px){#pwa-install{display:none!important}}
 /* Desktop shell: the app was a 520px phone column floating in a wide window.
    From 1024px it becomes a rail + content layout, cards in a responsive grid. */
 #au label{align-self:center;text-align:start}
@@ -469,7 +471,7 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
   #au>label,#au>input,#au>.btn,#au>p.mu{max-width:340px;width:100%}
   #mapw{border-radius:22px;overflow:hidden;border:1px solid var(--bd)}
   .promo{border-radius:22px}
-  .language-floating{inset-inline-end:26px;bottom:26px;top:auto}
+  .language-floating{display:none!important}
 }
 </style>
 </head>
