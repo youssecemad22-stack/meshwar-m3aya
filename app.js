@@ -103,14 +103,15 @@ fr.src=(f===''&&d==='')?GM('القاهرة الكبرى، مصر',9):(f===''||d=
 // ---------- data loading ----------
 async function loadPoints(){
   try{
-    const[{data:base},{data:cps}]=await Promise.all([
+    const[{data:base},{data:cps},{data:catalog}]=await Promise.all([
       sb.from('points').select('kind,id,name,off_minutes,km').order('id'),
-      sb.from('custom_points').select('id,name,off_minutes,km').order('id')]);
+      sb.from('custom_points').select('id,name,off_minutes,km').order('id'),
+      sb.from('meeting_catalog').select('area_index,points').order('area_index')]);
     if(base&&base.length){
       PTS=[];OFF=[];KM=[];DROP=[];
       base.forEach(p=>{if(p.kind==='pickup'){PTS[p.id]=p.name;OFF[p.id]=p.off_minutes||0;KM[p.id]=+p.km||0}else DROP[p.id]=p.name});addAreas();
     }
-    try{const {data:catalog}=await sb.from('meeting_catalog').select('area_index,points').order('area_index');if(catalog)catalog.forEach(c=>{if(MPS[c.area_index]&&Array.isArray(c.points)&&c.points.length>=MPS[c.area_index].length&&c.points.length<100)MPS[c.area_index]=c.points})}catch(e){}
+    if(catalog)catalog.forEach(c=>{if(MPS[c.area_index]&&Array.isArray(c.points)&&c.points.length>=MPS[c.area_index].length&&c.points.length<100)MPS[c.area_index]=c.points});
     addMPS();
     (cps||[]).forEach(c=>{PTS[c.id]=c.name;OFF[c.id]=c.off_minutes;KM[c.id]=+c.km||0});
   }catch(e){}
@@ -676,6 +677,7 @@ const killSp=()=>{const s=$('sp');if(s){s.style.opacity=0;setTimeout(()=>s.remov
   const{data:{session}}=await sb.auth.getSession();
   if(/[#&]type=recovery/.test(location.hash))auRecovery();
   if(!session&&!/[#&]type=recovery/.test(location.hash))await new Promise(r=>{AU_RES=r;if(auHashErr){auShow('reset');const e=$('aerr');if(e)e.textContent='لينك الاستعادة انتهت صلاحيته أو اتستخدم قبل كده. اطلب لينك جديد.'}else auShow('in')});
+  killSp();
   const{data:{user}}=await sb.auth.getUser();
   ME=user&&user.id;ME_ANON=!!(user&&user.is_anonymous);ME_EMAIL=(user&&user.email)||'';
   killSp();
