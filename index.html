@@ -438,6 +438,39 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
 /* Keep setup and publish steps ahead of driver statistics. */
 #v2>#vfc{order:-3}#v2>#cta{order:-2}#v2>:nth-child(3){order:-1}#v2>:nth-child(4){order:0}
 </style>
+
+<style id="dsk">
+.navbrand{display:none}
+/* Desktop shell: the app was a 520px phone column floating in a wide window.
+   From 1024px it becomes a rail + content layout, cards in a responsive grid. */
+#au label{align-self:center;text-align:start}
+@media(min-width:1024px){
+  :root{--rail:248px}
+  body{padding-top:0}
+  .nav{top:0;bottom:0;left:auto;right:auto;inset-inline-start:0;width:var(--rail);height:100dvh;flex-direction:column;justify-content:flex-start;gap:4px;padding:16px 14px 24px;border-top:0;border-inline-end:1px solid var(--bd);background:var(--card);z-index:30}
+  .nav button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;height:48px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:750}
+  .nav button .ico{width:20px;height:20px;flex:0 0 20px}
+  .nav button[aria-selected="true"]{background:var(--soft);color:var(--ac)}
+  .navbrand{display:flex;align-items:center;gap:10px;padding:4px 10px 16px;font-weight:850;font-size:16px;color:var(--tx)}
+  .navbrand i{width:34px;height:34px;border-radius:11px;background:linear-gradient(140deg,#0F766E,#0B4F4A);display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800}
+  .w{margin-inline-start:var(--rail);margin-inline-end:0;max-width:1160px;padding:0 34px 48px;border:0;min-height:100vh;background:transparent}
+  .top{position:sticky;top:0;z-index:25;padding:16px 0;margin:0 -34px 20px;padding-inline:34px;background:var(--bg);border-bottom:1px solid var(--bd);border-radius:0}
+  .top h1{font-size:18px}
+  .hero{padding:34px 30px;border-radius:26px;margin:0 0 24px}
+  .hero b{font-size:26px}
+  #rides,#books{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:stretch}
+  #rides>*,#books>*{height:100%}
+  #trip,#prof,#hist,#adm{max-width:980px}
+  #bk{padding:24px}
+  #bk>.card{max-width:620px;border-radius:22px;margin-inline:auto}
+  #au{background:radial-gradient(120% 90% at 50% 0%,#0B4F4A14,transparent 60%),var(--bg);padding:48px 32px;gap:14px}
+  #au>.bh{width:100%;max-width:440px;border-radius:22px}
+  #au>label,#au>input,#au>.btn,#au>p.mu{max-width:340px;width:100%}
+  #mapw{border-radius:22px;overflow:hidden;border:1px solid var(--bd)}
+  .promo{border-radius:22px}
+  .language-floating{inset-inline-end:26px;bottom:26px;top:auto}
+}
+</style>
 </head>
 <body>
 <div class="w">
@@ -495,7 +528,7 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
 <div id="bk" onclick="if(event.target===this)closeBk()"></div>
 <div id="ob" hidden></div><div id="au" hidden></div><svg style="display:none" aria-hidden="true"><symbol id="pe" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7z"/></symbol></svg>
 <div id="sp"><span class="lgt" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 34V19c0-5 7-5 8.8-1l2 5.6c.9 2.4 3.5 2.4 4.4 0l2-5.6c1.8-4 8.8-4 8.8 1v15"/><circle cx="12" cy="34" r="4.6" fill="#fff" stroke="none"/><circle cx="38" cy="34" r="5.2" fill="#A9F2D2" stroke="none"/><circle cx="38" cy="34" r="1.9" fill="#0B4F4A" stroke="none"/></svg></span><span style="color:#fff">مشوار معايا</span></div>
-<nav class="nav" role="tablist"><button role="tab" id="n1" aria-selected="true" onclick="tab(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>مشاوير</button><button role="tab" id="n3" aria-selected="false" onclick="tab(3)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>رحلتي</button><button role="tab" id="n2" aria-selected="false" onclick="tab(2)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M3.5 10.5L10 12M20.5 10.5L14 12"/></svg>سواق</button><button role="tab" id="n4" aria-selected="false" onclick="tab(4)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>سجل</button><button role="tab" id="n5" aria-selected="false" onclick="tab(5)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>حسابي</button><button role="tab" id="n6" aria-selected="false" onclick="tab(6)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4-4 7-8 9-4-1.5-8-5-8-9V6z"/></svg>الإدارة</button></nav>
+<nav class="nav" role="tablist"><div class="navbrand" aria-hidden="true"><i>م</i><span>مشوار معايا</span></div><button role="tab" id="n1" aria-selected="true" onclick="tab(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>مشاوير</button><button role="tab" id="n3" aria-selected="false" onclick="tab(3)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>رحلتي</button><button role="tab" id="n2" aria-selected="false" onclick="tab(2)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M3.5 10.5L10 12M20.5 10.5L14 12"/></svg>سواق</button><button role="tab" id="n4" aria-selected="false" onclick="tab(4)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>سجل</button><button role="tab" id="n5" aria-selected="false" onclick="tab(5)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>حسابي</button><button role="tab" id="n6" aria-selected="false" onclick="tab(6)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4-4 7-8 9-4-1.5-8-5-8-9V6z"/></svg>الإدارة</button></nav>
 <div id="toast" role="status"></div>
 <script src="./ui.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
