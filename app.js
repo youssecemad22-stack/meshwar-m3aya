@@ -5,7 +5,7 @@ const sb=supabase.createClient(SUPA_URL,SUPA_KEY);
 const SHARE_BASE='https://youssecemad22-stack.github.io/meshwar-m3aya/share/';
 const shareUrl=id=>SHARE_BASE+id+'/';
 let ME_ANON=true,ME_EMAIL='',AU_RES=null,AU_MODE='in';
-sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')auRecovery();if(ev==='SIGNED_OUT'||ev==='SIGNED_IN')admGate()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)admGate()});
+sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')auRecovery();if(ev==='SIGNED_OUT'||ev==='SIGNED_IN')admGate()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)admGate()});window.addEventListener('pageshow',()=>admGate());window.addEventListener('online',()=>admGate());window.addEventListener('focus',()=>admGate());
 
 // ---------- static geography (fallback; replaced from DB at boot) ----------
 const R=[{n:'الصحراوي المباشر',c:'#0F766E',d:'M330,360 Q250,240 60,60',s:'6s'},{n:'الدائري ← محور 26 يوليو',c:'#C2410C',d:'M330,360 Q340,90 60,60',s:'7s'},{n:'محور عمرو بن العاص',c:'#6D28D9',d:'M330,360 C260,240 150,110 60,60',s:'6.5s'},{n:'كمال عامر / أحمد عرابي',c:'#1D4ED8',d:'M330,360 Q130,380 60,60',s:'8s'},{n:'وصلة دهشور',c:'#4D7C0F',d:'M330,360 Q40,440 60,60',s:'9s'}];
@@ -594,7 +594,26 @@ function obr(){const s=OBS[oi];$('ob').innerHTML=`<div class="obi"><svg viewBox=
 function obn(){if(oi<OBS.length-1){oi++;obr()}else obz()}
 function obz(){$('ob').hidden=true;S.ob=1;save()}
 async function reset(){try{await sb.auth.signOut()}catch(e){}localStorage.removeItem(K);location.reload()}
-async function admGate(){if(document.hidden)return;try{const{data:ia}=await sb.rpc('is_admin');IS_ADMIN=!!ia}catch(e){IS_ADMIN=false}const b=$('n6');if(b)b.hidden=!IS_ADMIN;const v=$('v6');if(!IS_ADMIN&&v&&!v.hidden)tab(1)}
+const ADM_CACHE='meshwar-admin-v1';let ADM_STATE='unknown';
+function admCached(uid){try{const c=JSON.parse(localStorage.getItem(ADM_CACHE)||'null');return c&&c.uid===uid?c.admin:null}catch(e){return null}}
+function admRemember(uid,ok){try{localStorage.setItem(ADM_CACHE,JSON.stringify({uid:uid,admin:!!ok,at:Date.now()}))}catch(e){}}
+function admShow(ok){IS_ADMIN=!!ok;ADM_STATE=ok?'yes':'no';const b=$('n6');if(b)b.hidden=!IS_ADMIN;const nv=document.querySelector('.nav');if(nv)nv.classList.toggle('nav6',IS_ADMIN);const v=$('v6');if(!IS_ADMIN&&v&&!v.hidden)tab(1)}
+async function admGate(){
+  if(document.hidden)return false;
+  let uid=null;
+  try{const{data:sg}=await sb.auth.getSession();uid=(sg&&sg.session&&sg.session.user&&sg.session.user.id)||null}catch(e){}
+  if(!uid){admShow(false);return false}
+  // A known admin keeps the tab while the check is in flight, and keeps it if the server cannot be reached.
+  if(admCached(uid)===true)admShow(true);
+  for(let i=0;i<2;i++){
+    try{const{data:ia,error}=await sb.rpc('is_admin');if(!error){admRemember(uid,!!ia);admShow(!!ia);return !!ia}}catch(e){}
+    if(i===0)await new Promise(r=>setTimeout(r,800))
+  }
+  const c=admCached(uid);
+  if(c===true){admShow(true);return true}
+  if(c===false){admShow(false);return false}
+  admShow(false);ADM_STATE='unknown';return IS_ADMIN
+}
 async function poll(){try{await refreshAll(true);await refreshVerification(true);const dopen=Object.keys(DCHAT_OPEN);if(dopen.length)await Promise.all(dopen.map(b=>loadDchat(+b)));if(!$('v1').hidden||!$('v2').hidden)render();if(S.trip)renderTrip();if(chatBid)loadChat(chatBid).then(()=>{const sh=$('tsh');if(sh)sh.dataset.sig='';renderTrip()})}catch(e){}}
 /* Driver onboarding and private safety reports. No dispatch or continuous tracking. */
 const DRIVER_ENTRY=new URLSearchParams(location.search).get('driver')==='1';
@@ -678,6 +697,24 @@ routeFromLink=function(){originalRouteFromLink();if(DRIVER_ENTRY){S.ob=1;save();
 
 const SP_T0=window.__SP_T0||Date.now();
 const killSp=()=>{const s=$('sp');if(!s)return;const w=Math.max(0,1000-(Date.now()-SP_T0));setTimeout(()=>{const e=$('sp');if(e){e.classList.add('gone');document.dispatchEvent(new Event('mw:reveal'));setTimeout(()=>e.remove(),260)}},w)};
+// Admin entry point inside the account tab: a second way into the dashboard for admins,
+// and a retry button when the admin check could not reach the server.
+const mwProfR=profR;
+profR=function(){
+  mwProfR();
+  const e=$('prof');if(!e||!PROFILE)return;
+  if(IS_ADMIN){
+    const d=document.createElement('div');d.className='card';d.id='admentry';
+    d.innerHTML=`<div class="ct">${uiIcon('shield')}<b>لوحة الإدارة</b></div><span class="mu">إحصائيات التطبيق والموافقات والماليات في مكان واحد.</span><button class="btn" onclick="tab(6)">افتح لوحة الإدارة</button>`;
+    e.prepend(d);
+  }else if(ADM_STATE==='unknown'){
+    const d=document.createElement('div');d.className='card';d.id='admretry';
+    d.innerHTML=`<div class="ct">${uiIcon('shield')}<b>صلاحيات الإدارة</b></div><span class="mu">مش قادرين نتأكد من صلاحيات حسابك دلوقتي. جرّب تاني.</span><button class="btn g" onclick="admRetry()">إعادة الفحص</button>`;
+    e.prepend(d);
+  }
+};
+async function admRetry(){const r=await admGate();toast(r?'الإدارة اتفعّلت.':'الحساب ده مش حساب إدارة.');profR()}
+
 (async function boot(){
   setTimeout(killSp,1400);
   await loadPoints();
