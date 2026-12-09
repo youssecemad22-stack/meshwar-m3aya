@@ -442,7 +442,14 @@
     if (!vfc || document.getElementById('mw-drive-card')) return;
     var b = row('mw-drive-card', 'car', 'للكباتن · كل ما تحتاج معرفته',
       'طريقة الحساب، والمستندات، والأسئلة الشائعة قبل أول مشوار', captain, ' mw-rise');
-    vfc.insertAdjacentElement('afterend', b);
+    /* The app hides the 3rd and 4th children of #v2 in the collapsed view, so this
+       row goes in before #stat: the publish heading and form keep their positions. */
+    var stat = document.getElementById('stat');
+    if (stat) stat.insertAdjacentElement('beforebegin', b);
+    else {
+      var sec = document.getElementById('v2');
+      if (sec) sec.appendChild(b); else vfc.insertAdjacentElement('afterend', b);
+    }
   }
 
   function mountProf() {
