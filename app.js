@@ -5,7 +5,7 @@ const sb=supabase.createClient(SUPA_URL,SUPA_KEY);
 const SHARE_BASE='https://youssecemad22-stack.github.io/meshwar-m3aya/share/';
 const shareUrl=id=>SHARE_BASE+id+'/';
 let ME_ANON=true,ME_EMAIL='',AU_RES=null,AU_MODE='in';
-sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')auRecovery()});
+sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')auRecovery();if(ev==='SIGNED_OUT'||ev==='SIGNED_IN')admGate()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)admGate()});
 
 // ---------- static geography (fallback; replaced from DB at boot) ----------
 const R=[{n:'الصحراوي المباشر',c:'#0F766E',d:'M330,360 Q250,240 60,60',s:'6s'},{n:'الدائري ← محور 26 يوليو',c:'#C2410C',d:'M330,360 Q340,90 60,60',s:'7s'},{n:'محور عمرو بن العاص',c:'#6D28D9',d:'M330,360 C260,240 150,110 60,60',s:'6.5s'},{n:'كمال عامر / أحمد عرابي',c:'#1D4ED8',d:'M330,360 Q130,380 60,60',s:'8s'},{n:'وصلة دهشور',c:'#4D7C0F',d:'M330,360 Q40,440 60,60',s:'9s'}];
@@ -594,6 +594,7 @@ function obr(){const s=OBS[oi];$('ob').innerHTML=`<div class="obi"><svg viewBox=
 function obn(){if(oi<OBS.length-1){oi++;obr()}else obz()}
 function obz(){$('ob').hidden=true;S.ob=1;save()}
 async function reset(){try{await sb.auth.signOut()}catch(e){}localStorage.removeItem(K);location.reload()}
+async function admGate(){if(document.hidden)return;try{const{data:ia}=await sb.rpc('is_admin');IS_ADMIN=!!ia}catch(e){IS_ADMIN=false}const b=$('n6');if(b)b.hidden=!IS_ADMIN;const v=$('v6');if(!IS_ADMIN&&v&&!v.hidden)tab(1)}
 async function poll(){try{await refreshAll(true);await refreshVerification(true);const dopen=Object.keys(DCHAT_OPEN);if(dopen.length)await Promise.all(dopen.map(b=>loadDchat(+b)));if(!$('v1').hidden||!$('v2').hidden)render();if(S.trip)renderTrip();if(chatBid)loadChat(chatBid).then(()=>{const sh=$('tsh');if(sh)sh.dataset.sig='';renderTrip()})}catch(e){}}
 /* Driver onboarding and private safety reports. No dispatch or continuous tracking. */
 const DRIVER_ENTRY=new URLSearchParams(location.search).get('driver')==='1';
@@ -694,7 +695,7 @@ const killSp=()=>{const s=$('sp');if(!s)return;const w=Math.max(0,700-(Date.now(
   ME=user&&user.id;ME_ANON=!!(user&&user.is_anonymous);ME_EMAIL=(user&&user.email)||'';
   killSp();
   if(ME){await loadProfile();await refreshAll(false);await refreshStats();
-  try{const{data:ia}=await sb.rpc('is_admin');IS_ADMIN=!!ia;if(IS_ADMIN)$('n6').hidden=false}catch(e){}}
+  try{await admGate()}catch(e){}}
   applyTheme();render();tab(1);routeFromLink();refFromLink();rideFromLink();
   setTimeout(()=>{if(GEO_MANUAL_AT)return;const c=S.geo;if(c&&Date.now()-c.at<9e5){geoApply(c.lat,c.lon,true);geoLocate(false,true)}else geoLocate(false,true)},1400);
   setTimeout(()=>{const s=$('sp');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),500)}},500);
