@@ -1,5 +1,5 @@
 /* Increment VERSION for every app-shell release. Never store API, auth, or user data here. */
-const VERSION = 'v49-2026-12-09';
+const VERSION = 'v50-2026-12-09';
 const BASE = new URL('./', self.location).pathname;
 const SHELL = [BASE, BASE + 'index.html', BASE + 'drivers.html', BASE + 'landing.html', BASE + 'ui.js', BASE + 'app.js', BASE + 'pwa.js', BASE + 'motion.js', BASE + 'push.js', BASE + 'manifest.webmanifest', BASE + 'icon-192.png', BASE + 'icon-512.png', BASE + 'icon-maskable-512.png', BASE + 'apple-touch-icon.png'];
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
@@ -9,6 +9,9 @@ self.addEventListener('install', event => {
     await cache.addAll(SHELL.map(url => new Request(url, {cache: 'reload'})));
     // The public SDK makes the shell usable offline. No Supabase endpoint is cached.
     try { const response = await fetch(SDK); if (response.ok) await cache.put(SDK, response); } catch (_) {}
+    // Take over as soon as the new shell is cached, so a phone that keeps the app
+    // open does not stay on an old version until someone taps an update banner.
+    await self.skipWaiting();
   })());
 });
 self.addEventListener('activate', event => {
