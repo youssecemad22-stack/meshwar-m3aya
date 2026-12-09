@@ -86,14 +86,14 @@ footer a{text-decoration:none;font-weight:700;color:var(--ink)}
 <header class="site"><div class="wrap"><div class="brand"><img src="./icon-192.png" alt=""><span>مشوار معايا</span><span class="tag">القاهرة والجيزة</span></div><nav class="nav"><a class="ghost" href="./drivers.html">للكباتن</a><a class="pill" href="./index.html">افتح التطبيق</a></nav></div></header>
 <main class="wrap">
 <section class="hero" data-px-root>
-<span class="glow" data-parallax="-0.22" aria-hidden="true"></span>
-<span class="rings" data-parallax="0.16" aria-hidden="true"></span>
+<span class="glow" data-parallax="0.9" aria-hidden="true"></span>
+<span class="rings" data-parallax="-0.7" aria-hidden="true"></span>
 <div class="hero-in">
 <span class="eyebrow" data-anim style="--d:0ms">القاهرة والجيزة · مشاركة المشاوير اليومية</span>
 <h1 data-anim style="--d:70ms">مشوارك اليومي<br>مع حد رايح نفس الطريق</h1>
 <p data-anim style="--d:140ms">حدد وجهتك، شوف المشاوير المتاحة على طريقك، واحجز مقعدك. أو انشر مشوارك ككابتن وقسّم التكلفة مع اللي راكبين معاك.</p>
 <div class="actions" data-anim style="--d:210ms"><a class="btn" href="./index.html">احجز مقعدك</a><a class="btn ghost" href="./drivers.html">سجّل ككابتن</a></div>
-<div class="ride" data-parallax="0.10">
+<div class="ride" data-parallax="-0.35">
 <div class="ride-top"><span class="pill">متاح الآن</span><span class="price">٤٥ جنيه</span></div>
 <div class="route"><b>الهرم</b><span class="arw">←</span><b>الدقي</b></div>
 <div class="ride-meta"><span>٧:٣٠ ص</span><span>٣ مقاعد فاضية</span><span>كابتن موثّق</span></div>
@@ -152,7 +152,7 @@ footer a{text-decoration:none;font-weight:700;color:var(--ink)}
   var mq=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
   if(mq&&mq.matches)return;
   d.classList.add('motion');
-  var i,els=[].slice.call(document.querySelectorAll('[data-anim]'));
+  var i,els=[].slice.call(document.querySelectorAll('[data-anim],[data-wipe]'));
   if(!('IntersectionObserver' in window)){for(i=0;i<els.length;i++){els[i].classList.add('in')}}
   else{
     var io=new IntersectionObserver(function(list){
@@ -172,10 +172,10 @@ footer a{text-decoration:none;font-weight:700;color:var(--ink)}
     var vh=window.innerHeight||640;
     var p=(vh-r.top)/(vh+r.height);
     p=p<0?0:(p>1?1:p);
-    var mid=p-0.5,range=window.innerWidth<760?84:210,k,el,sp,y;
+    var mid=(p-0.5)*2,amp=window.innerWidth<760?150:320,k,el,sp,y;
     for(k=0;k<layers.length;k++){
       el=layers[k];sp=parseFloat(el.getAttribute('data-parallax'))||0;
-      y=mid*sp*range;
+      y=mid*sp*amp;
       el.style.transform='translate3d(0,'+y.toFixed(2)+'px,0)';
     }
   }
