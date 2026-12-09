@@ -43,6 +43,9 @@ Object.assign(UI_COPY,{
  'كلمة السر اتغيرت بنجاح.':['تم تغيير كلمة المرور بنجاح.','Password changed successfully.'],
  'كلمة السر اتغيرت. تقدر تسجل دخولك بيها من أي جهاز.':['تم تغيير كلمة المرور. يمكنك الآن تسجيل الدخول بها من أي جهاز.','Your password has been changed. You can sign in with it on any device.']
 });
+Object.assign(UI_COPY,{
+ 'لا توجد إشعارات بعد.':['لا توجد إشعارات بعد.','No notifications yet.']
+});
 let UI_LANG = localStorage.getItem('meshwar-language') === 'en' ? 'en' : 'ar';
 const uiEscape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const uiKeys = Object.keys(UI_COPY).sort((a,b)=>b.length-a.length);

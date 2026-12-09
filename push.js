@@ -267,7 +267,7 @@
       } else {
         const empty = document.createElement('span');
         empty.className = 'mu';
-        empty.textContent = text('لا توجد إشعارات حتى الآن.', 'No notifications yet.');
+        empty.textContent = text('لا توجد إشعارات بعد.', 'No notifications yet.');
         card.appendChild(empty);
       }
       bk.appendChild(card);
