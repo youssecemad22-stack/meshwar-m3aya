@@ -73,14 +73,24 @@
     $('pwa-update-action').textContent = text('تحديث دلوقتي','Update now');
   }
   $('pwa-update-action').addEventListener('click', () => {
-    if (!registration?.waiting) return;
-    registration.waiting.postMessage({type: 'SKIP_WAITING'});
+    if (registration?.waiting) { registration.waiting.postMessage({type: 'SKIP_WAITING'}); return; }
+    if (navigator.serviceWorker.controller) location.reload();
   });
+  // True while the person is in the middle of something we must not throw away.
+  const midEdit = () => !!(document.querySelector('dialog[open]') ||
+    (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)));
+  function offerReload() {
+    $('pwa-update').hidden = false;
+    $('pwa-update-copy').textContent = text('في تحديث جاهز. اضغط هنا لتحديث الصفحة.','An update is ready. Tap here to reload the page.');
+    $('pwa-update-action').textContent = text('تحديث دلوقتي','Update now');
+  }
   if ('serviceWorker' in navigator) {
+    // A newer shell takes over by itself; reload once so the new screens and motion load.
+    const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!reloading && registration?.active && ! $('pwa-update').hidden) {
-        reloading = true; location.reload();
-      }
+      if (reloading || !hadController) return;
+      if (midEdit()) { offerReload(); return; }
+      reloading = true; location.reload();
     });
     window.addEventListener('load', async () => {
       try {
