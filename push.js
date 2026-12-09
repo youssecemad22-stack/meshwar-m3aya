@@ -219,7 +219,7 @@
       await render();
       await drawSettings(slot);
       const after = await pushState();
-      if (after.state !== s.next && said) {
+      if (after.state !== s.next && said && said !== after.copy) {
         const n = document.createElement('p');
         n.className = 'mu';
         n.style.margin = '0';
