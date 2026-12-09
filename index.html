@@ -509,6 +509,12 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
   .language-floating{display:none!important}
 }
 </style>
+
+<style id="admin-nav-fit">
+/* Six tabs (with the admin tab) stay on one row on narrow phones. */
+.nav.nav6{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+@media(min-width:1024px){.nav.nav6{grid-template-columns:minmax(0,1fr)!important}}
+</style>
 </head>
 <body>
 <div class="w">
@@ -572,7 +578,7 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
 <div id="toast" role="status"></div>
 <script src="./ui.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="./app.js?v=41" defer></script>
+<script src="./app.js?v=42" defer></script>
 <dialog id="pwa-help" class="pwa" aria-labelledby="pwa-help-title"><h2 id="pwa-help-title"></h2><p id="pwa-help-copy"></p><button id="pwa-help-close" class="btn" type="button"></button></dialog>
 <script src="./pwa.js" defer></script>
 <script src="./motion.js" defer></script>
