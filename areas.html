@@ -262,7 +262,10 @@ body.noresult .group{display:none}
       if(show) shown++;
     });
     groups.forEach(function(g){
-      g.hidden = !g.querySelector('.area:not([hidden])');
+      var vis = g.querySelectorAll('.area:not([hidden])').length;
+      g.hidden = !vis;
+      var n = g.querySelector('.n');
+      if(n) n.textContent = vis + ' منطقة';
     });
     cnt.textContent = (shown===areas.length) ? '126 منطقة' : shown+' نتيجة';
     document.body.classList.toggle('noresult', shown===0);
