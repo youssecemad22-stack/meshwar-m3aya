@@ -139,11 +139,7 @@
     const bell = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
     const card = (on, title, sub, btn, extra) => '<div class="nfp' + (extra ? ' col' : '') + '"><div class="nfr"><span class="nfi2">' + bell + '<i class="nfd ' + (on ? 'on' : 'off') + '"></i></span><div class="nft"><b>' + title + '</b><span>' + sub + '</span></div>' + (btn ? '<button class="btn nfb" id="push-home-btn" type="button">' + btn + '</button>' : '<span class="nfa" aria-hidden="true">\u2039</span>') + '</div>' + (extra ? '<div class="nfx">' + extra + '</div>' : '') + '</div>';
     if (st === 'مفعّلة ✓' || st === 'On ✓') {
-      const unread = unreadCount();
-      const sub = unread
-        ? text('لديك إشعارات جديدة (' + unread + ') · اضغط للعرض والإعدادات', unread + ' new notification' + (unread > 1 ? 's' : '') + ' · tap to view and manage')
-        : text('ستصلك تنبيهات الحجز والتحويلات على هذا الجهاز · اضغط للعرض والإعدادات', 'Booking and transfer alerts reach this device · tap to view and manage');
-      html = card(true, text('الإشعارات مفعّلة', 'Notifications are on'), sub, '', '');
+      html = card(true, text('الإشعارات مفعّلة', 'Notifications are on'), text('ستصلك تنبيهات الحجز والتحويلات على هذا الجهاز · اضغط للعرض والإعدادات', 'Booking and transfer alerts reach this device · tap to view and manage'), '', '');
     } else if (onNow) {
       html = card(false, text('فعّل الإشعارات', 'Turn on notifications'), text('تنبيهات الحجز والتحويلات حتى عند إغلاق التطبيق', 'Alerts even when the app is closed'), text('تفعيل', 'Enable'), '');
     } else if (st === 'يلزم التثبيت' || st === 'Install first') {
@@ -173,7 +169,6 @@
       return Array.isArray(st.nt) ? st.nt : [];
     } catch (_) { return []; }
   }
-  function unreadCount() { return stateNotifications().filter(x => x && !x.r).length; }
   function whenText(at) {
     try { if (typeof window.ago === 'function') return window.ago(at); } catch (_) {}
     try { return new Date(at).toLocaleString(isEn() ? 'en' : 'ar-EG'); } catch (_) { return ''; }
