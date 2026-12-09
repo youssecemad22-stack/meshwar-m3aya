@@ -197,8 +197,9 @@
     t.style.fontSize = '14px';
     t.textContent = text('إشعارات هذا الجهاز', 'Notifications on this device');
     const chip = document.createElement('span');
-    chip.className = 'chip';
     chip.textContent = s.label;
+    const tone = s.state === 'on' ? 'var(--ac)' : s.state === 'off' ? '#B45309' : s.state === 'blocked' ? 'var(--er)' : 'var(--mu)';
+    chip.style.cssText = 'flex:none;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);color:' + tone;
     head.appendChild(t); head.appendChild(chip); slot.appendChild(head);
     const p = document.createElement('p');
     p.className = 'mu';
