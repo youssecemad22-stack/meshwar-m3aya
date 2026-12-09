@@ -676,8 +676,8 @@ toast('اتحفظت الإعدادات.');await loadConfig();await admLoad();ren
 const originalRouteFromLink=routeFromLink;
 routeFromLink=function(){originalRouteFromLink();if(DRIVER_ENTRY){S.ob=1;save();tab(2)}};
 
-const SP_T0=Date.now();
-const killSp=()=>{const s=$('sp');if(!s)return;const w=Math.max(0,700-(Date.now()-SP_T0));setTimeout(()=>{const e=$('sp');if(e){e.style.opacity=0;setTimeout(()=>e.remove(),260)}},w)};
+const SP_T0=window.__SP_T0||Date.now();
+const killSp=()=>{const s=$('sp');if(!s)return;const w=Math.max(0,1000-(Date.now()-SP_T0));setTimeout(()=>{const e=$('sp');if(e){e.classList.add('gone');document.dispatchEvent(new Event('mw:reveal'));setTimeout(()=>e.remove(),260)}},w)};
 (async function boot(){
   setTimeout(killSp,1400);
   await loadPoints();
@@ -698,7 +698,7 @@ const killSp=()=>{const s=$('sp');if(!s)return;const w=Math.max(0,700-(Date.now(
   try{await admGate()}catch(e){}}
   applyTheme();render();tab(1);routeFromLink();refFromLink();rideFromLink();
   setTimeout(()=>{if(GEO_MANUAL_AT)return;const c=S.geo;if(c&&Date.now()-c.at<9e5){geoApply(c.lat,c.lon,true);geoLocate(false,true)}else geoLocate(false,true)},1400);
-  setTimeout(()=>{const s=$('sp');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),500)}},500);
+  setTimeout(killSp,500);
   setTimeout(obStart,1300);
   setInterval(poll,15000);
   setInterval(updMap,250);
