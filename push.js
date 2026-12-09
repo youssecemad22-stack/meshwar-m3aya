@@ -67,16 +67,16 @@
     try {
       let perm = Notification.permission;
       if (perm === 'default') perm = await Notification.requestPermission();
-      if (perm !== 'granted') { note(text('الإذن ماتقبلش. ممكن تسمح بالإشعارات من إعدادات الموقع في المتصفح.', 'Permission was not granted. Allow notifications from the browser site settings.')); return; }
+      if (perm !== 'granted') { note(text('لم يتم منح الإذن. يمكنك السماح بالإشعارات من إعدادات الموقع في المتصفح.', 'Permission was not granted. Allow notifications from the browser site settings.')); return; }
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC) });
       let ok = await saveSub(sub);
       if (!ok) { await new Promise(r => setTimeout(r, 2500)); ok = await saveSub(sub); }
-      if (!ok) { note(text('اتفعلت الإشعارات بس الحفظ على السيرفر فشل. جرّب تاني وانت أونلاين.', 'Notifications are on, but saving to the server failed. Try again while online.')); return; }
-      try { await reg.showNotification('مشوار معايا', { body: text('الإشعارات اتفعلت على الجهاز ده 🎉', 'Notifications are on for this device 🎉'), icon: './icon-192.png', tag: 'meshwar-push-welcome' }); } catch (_) {}
+      if (!ok) { note(text('تم تفعيل الإشعارات لكن تعذّر الحفظ على الخادم. يرجى المحاولة مرة أخرى مع اتصال بالإنترنت.', 'Notifications are on, but saving to the server failed. Try again while online.')); return; }
+      try { await reg.showNotification('مشوار معايا', { body: text('تم تفعيل الإشعارات على هذا الجهاز', 'Notifications are on for this device 🎉'), icon: './icon-192.png', tag: 'meshwar-push-welcome' }); } catch (_) {}
       render();
     } catch (_) {
-      note(text('مشكلة في التفعيل. حاول تاني.', 'Activation failed. Please try again.'));
+      note(text('تعذّر التفعيل. يرجى المحاولة مرة أخرى.', 'Activation failed. Please try again.'));
     } finally { btn.disabled = false; }
   }
   async function disable() {
@@ -88,42 +88,68 @@
     const copy = $('push-copy');
     if (copy) copy.textContent = msg;
   }
-  async function render() {
+  async function renderCard() {
     const card = $('push-card');
     if (!card) return;
     const state = $('push-state'), copy = $('push-copy'), on = $('push-enable'), off = $('push-disable');
     if (!supported) {
-      state.textContent = text('مش مدعومة', 'Unsupported');
+      state.textContent = text('غير مدعومة', 'Unsupported');
       copy.textContent = ios
-        ? text('على آيفون الإشعارات بتشتغل من النسخة المثبتة على الشاشة الرئيسية بس. افتح زر "تثبيت التطبيق على الموبايل" تحت وضيفه الأول.', 'On iPhone, notifications only work from the home-screen app. Use "Install on your phone" below first.')
-        : text('المتصفح ده مش بيدعم إشعارات الويب.', 'This browser does not support web push.');
+        ? text('على الآيفون تعمل الإشعارات من النسخة المثبتة على الشاشة الرئيسية فقط. يرجى تثبيت التطبيق أولًا.', 'On iPhone, notifications only work from the home-screen app. Use "Install on your phone" below first.')
+        : text('هذا المتصفح لا يدعم إشعارات الويب.', 'This browser does not support web push.');
       on.hidden = true; off.hidden = true;
       return;
     }
     if (ios && !standalone()) {
-      state.textContent = text('محتاج تثبيت', 'Install first');
-      copy.textContent = text('على آيفون: ثبّت التطبيق على الشاشة الرئيسية من زر المشاركة في Safari، وبعدين افتحه من الأيقونة وفعّل الإشعارات من هنا.', 'On iPhone: add the app to your home screen from the Safari share button, then open it from the icon and enable notifications here.');
+      state.textContent = text('يلزم التثبيت', 'Install first');
+      copy.textContent = text('على الآيفون: ١) افتح التطبيق في Safari. ٢) اضغط زر المشاركة. ٣) اختر «إضافة إلى الشاشة الرئيسية». ٤) افتح التطبيق من الأيقونة ثم فعّل الإشعارات.', 'On iPhone: add the app to your home screen from the Safari share button, then open it from the icon and enable notifications here.');
       on.hidden = true; off.hidden = true;
       return;
     }
     if (Notification.permission === 'denied') {
       state.textContent = text('محظورة', 'Blocked');
-      copy.textContent = text('الإشعارات محظورة من المتصفح. اسمح بيها من إعدادات الموقع وبعدين ارجع هنا.', 'Notifications are blocked by the browser. Allow them in site settings, then come back.');
+      copy.textContent = text('الإشعارات محظورة من المتصفح. يرجى السماح بها من إعدادات الموقع ثم العودة هنا.', 'Notifications are blocked by the browser. Allow them in site settings, then come back.');
       on.hidden = true; off.hidden = true;
       return;
     }
     const sub = await currentSub();
     if (Notification.permission === 'granted' && sub) {
-      state.textContent = text('شغالة ✓', 'On ✓');
-      copy.textContent = text('هيوصلك إشعار على الجهاز ده لما حد يحجز معاك أو يبعتلك رسالة، حتى لو التطبيق مقفول.', 'This device gets a notification when someone books with you or messages you, even when the app is closed.');
+      state.textContent = text('مفعّلة ✓', 'On ✓');
+      copy.textContent = text('ستصلك إشعارات الحجز والتحويلات والرسائل على هذا الجهاز حتى عند إغلاق التطبيق.', 'This device gets a notification when someone books with you or messages you, even when the app is closed.');
       on.hidden = true; off.hidden = false;
     } else {
-      state.textContent = text('مقفولة', 'Off');
-      copy.textContent = text('فعّلها عشان يوصلك إشعار لما حد يحجز معاك أو يرد عليك في الشات، حتى لو التطبيق مقفول.', 'Turn them on to get a notification when someone books with you or replies in chat, even when the app is closed.');
+      state.textContent = text('غير مفعّلة', 'Off');
+      copy.textContent = text('فعّل الإشعارات لتصلك تنبيهات الحجز والتحويلات والرسائل حتى عند إغلاق التطبيق.', 'Turn them on to get a notification when someone books with you or replies in chat, even when the app is closed.');
       on.hidden = false; off.hidden = true;
     }
     on.textContent = text('فعّل الإشعارات', 'Enable notifications');
-    off.textContent = text('وقّف الإشعارات على الجهاز ده', 'Disable notifications on this device');
+    off.textContent = text('إيقاف الإشعارات على هذا الجهاز', 'Disable notifications on this device');
+  }
+  async function render() {
+    await renderCard();
+    const ses = session();
+    let h = $('push-home');
+    if (!ses) { if (h) h.remove(); return; }
+    const host = $('nf');
+    if (!host) return;
+    if (!h) { h = document.createElement('div'); h.id = 'push-home'; host.parentNode.insertBefore(h, host); }
+    const st = ($('push-state') || {}).textContent || '';
+    const onNow = $('push-enable') && !$('push-enable').hidden;
+    let html = '';
+    if (st === 'مفعّلة ✓' || st === 'On ✓') {
+      html = '<div class="mu" style="padding:0 4px 10px;font-size:12px">' + text('الإشعارات مفعّلة على هذا الجهاز ✓', 'Notifications are on for this device ✓') + '</div>';
+    } else if (onNow) {
+      html = '<div class="card nfc"><div><b>' + text('فعّل الإشعارات', 'Turn on notifications') + '</b><div class="mu" style="line-height:1.8">' + text('لتصلك تنبيهات الحجز والتحويلات والرسائل حتى عند إغلاق التطبيق.', 'Get booking, transfer and chat alerts even when the app is closed.') + '</div></div><button class="btn" id="push-home-btn" type="button">' + text('فعّل الإشعارات', 'Enable notifications') + '</button></div>';
+    } else if (st === 'يلزم التثبيت' || st === 'Install first') {
+      html = '<div class="card nfc"><b>' + text('لتفعيل الإشعارات على الآيفون', 'To get notifications on iPhone') + '</b><div class="mu" style="line-height:1.9">' + (($('push-copy') || {}).textContent || '') + '</div></div>';
+    } else if (st === 'محظورة' || st === 'Blocked') {
+      html = '<div class="card nfc"><b>' + text('الإشعارات محظورة', 'Notifications are blocked') + '</b><div class="mu" style="line-height:1.8">' + (($('push-copy') || {}).textContent || '') + '</div></div>';
+    }
+    if (h.dataset.h !== html) {
+      h.dataset.h = html; h.innerHTML = html;
+      const b = $('push-home-btn');
+      if (b) b.addEventListener('click', async () => { b.disabled = true; await enable(); b.disabled = false; render(); });
+    }
   }
   function buildCard() {
     if ($('push-card')) return;
@@ -134,7 +160,7 @@
     card.id = 'push-card';
     card.innerHTML = '<div class="row"><h2 id="push-title" style="margin:0"></h2><span class="chip" id="push-state"></span></div><p class="mu" id="push-copy"></p><button class="btn" id="push-enable" type="button"></button><button class="btn g" id="push-disable" type="button" hidden></button>';
     profile.appendChild(card);
-    $('push-title').textContent = text('إشعارات الموبايل', 'Phone notifications');
+    $('push-title').textContent = text('إشعارات الهاتف', 'Phone notifications');
     $('push-enable').addEventListener('click', enable);
     $('push-disable').addEventListener('click', disable);
     render();
@@ -164,5 +190,6 @@
     setTimeout(resync, 8000);
     setTimeout(resync, 20000);
   });
+  setInterval(() => { if (!document.hidden) render(); }, 5000);
   if (document.readyState !== 'loading') buildCard(); else document.addEventListener('DOMContentLoaded', buildCard);
 })();
