@@ -1,47 +1,59 @@
-/* Meshwar in-app motion v2
-   The same movement language as landing.html/drivers.html, inside the app screens:
-   parallax hero layers, cards that glide in, sweep bands on section headings,
-   unrolling publish steps, and a view transition on tab switches.
+/* Meshwar in-app motion v3
+   The same movement language as landing.html / drivers.html / safety.html, inside the
+   app screens: a short cascade as each screen appears, cards that glide in as you
+   scroll, a sweep band across section titles, a parallax hero, unrolling publish
+   steps, a bounce on the selected tab and a view transition on tab switches.
+
    Rules kept: transform + opacity only, one-shot, self-cleaning (nothing can stay
-   hidden if a callback never runs), nothing blocks scroll or the map, and the whole
-   thing is skipped when the device asks for Reduce Motion. */
+   hidden if a callback never runs), nothing blocks scroll or the map, and when the
+   device asks for reduced motion everything becomes a short opacity fade instead of
+   movement. v3 exists because v2 was too quiet to notice on the home screen and
+   vanished completely on phones with Reduce Motion switched on. */
 (function () {
   'use strict';
   var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  if (!window.MutationObserver || (reduce && reduce.matches)) return;
-  document.documentElement.classList.add('motion');
+  if (!window.MutationObserver) return;
+  var calm = !!(reduce && reduce.matches);
 
   var css = document.createElement('style');
   css.id = 'mw-motion';
   css.textContent = [
     '@keyframes mwUp{from{opacity:0;transform:translate3d(0,22px,0)}to{opacity:1;transform:none}}',
     '@keyframes mwGlide{from{opacity:0;transform:translate3d(22px,0,0)}to{opacity:1;transform:none}}',
-    '@keyframes mwHero{from{opacity:0;transform:translate3d(0,26px,0) scale(.988)}to{opacity:1;transform:none}}',
-    '@keyframes mwView{from{opacity:0;transform:translate3d(0,16px,0)}to{opacity:1;transform:none}}',
-    '@keyframes mwSweep{from{transform:translate3d(-140%,0,0);opacity:.85}to{transform:translate3d(140%,0,0);opacity:0}}',
+    '@keyframes mwHero{from{opacity:0;transform:translate3d(0,26px,0) scale(.986)}to{opacity:1;transform:none}}',
+    '@keyframes mwView{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}',
+    '@keyframes mwSweep{from{transform:translate3d(-140%,0,0);opacity:.9}to{transform:translate3d(140%,0,0);opacity:0}}',
     '@keyframes mwPop{0%{transform:scale(.8)}60%{transform:scale(1.09)}100%{transform:scale(1)}}',
+    '@keyframes mwFade{from{opacity:0}to{opacity:1}}',
+
     '.mw-up{animation:mwUp .58s cubic-bezier(.22,.61,.36,1) var(--mwd,0ms) backwards}',
     '.mw-glide{animation:mwGlide .52s cubic-bezier(.22,.61,.36,1) var(--mwd,0ms) backwards}',
-    '.mw-hero{animation:mwHero .72s cubic-bezier(.22,.61,.36,1) both}',
-    '.w>section.mw-view{animation:mwView .38s cubic-bezier(.22,.61,.36,1) both}',
+    '.mw-hero{animation:mwHero .72s cubic-bezier(.22,.61,.36,1) var(--mwd,0ms) both}',
+    '.w>section.mw-view{animation:mwView .42s cubic-bezier(.22,.61,.36,1) both}',
 
-    /* hero: decorative layers that drift against the scroll */
+    /* hero: decorative layers that drift against the scroll, plus one sheen */
     '.hero{position:relative;overflow:hidden;isolation:isolate}',
     '.hero>.mw-px{position:absolute;pointer-events:none;z-index:0;will-change:transform;contain:layout style}',
-    '.hero>*:not(.mw-px){position:relative;z-index:1}',
+    '.hero>.mw-sheen{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(104deg,transparent 32%,color-mix(in srgb,var(--ac) 18%,transparent) 50%,transparent 68%);transform:translate3d(-130%,0,0);opacity:0}',
+    '.hero.mw-sheen-run>.mw-sheen{animation:mwSweep 1.05s cubic-bezier(.4,0,.2,1) .1s}',
+    '.hero>*:not(.mw-px):not(.mw-sheen){position:relative;z-index:1}',
     '.hero>.mw-glow{inset-inline-end:-78px;bottom:-104px;width:262px;height:262px;border-radius:50%;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--ac) 36%,transparent),color-mix(in srgb,var(--ac) 10%,transparent) 56%,transparent 72%)}',
     '.hero>.mw-ring{inset-inline-start:-62px;top:-74px;width:206px;height:206px;border-radius:50%;border:22px solid color-mix(in srgb,var(--ac) 15%,transparent)}',
     '.hero>.mw-ring2{inset-inline-start:34px;bottom:-128px;width:176px;height:176px;border-radius:50%;border:13px solid color-mix(in srgb,var(--ac) 11%,transparent)}',
 
-    /* section headings: a light band sweeps across once, never covering the text */
+    /* section titles: a light band sweeps across once, never covering the text */
     '.mw-band{position:absolute;inset:-6px -10px;z-index:2;pointer-events:none;overflow:hidden;border-radius:12px}',
-    '.mw-band>i{position:absolute;top:0;bottom:0;width:62%;display:block;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ac) 20%,transparent),transparent);transform:translate3d(-140%,0,0);opacity:0}',
+    '.mw-band>i{position:absolute;top:0;bottom:0;width:62%;display:block;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ac) 22%,transparent),transparent);transform:translate3d(-140%,0,0);opacity:0}',
     '.mw-band.in>i{animation:mwSweep .92s cubic-bezier(.4,0,.2,1) .04s}',
 
     /* the selected tab icon gives a small bounce */
     '.nav button[aria-selected="true"] svg{animation:mwPop .42s cubic-bezier(.34,1.4,.5,1) both}',
     '.btn{transition:transform .12s ease-out}.btn:active:not([disabled]){transform:scale(.97)}',
-    '@media(prefers-reduced-motion:reduce){.mw-up,.mw-glide,.mw-hero,.mw-view,.mw-band.in>i,.nav button svg{animation:none!important}.btn:active{transform:none}}'
+
+    /* Reduced motion: no travel, no parallax, no sweep - only a soft fade, so the
+       screens still change visibly instead of going completely static. */
+    'html.mw-calm .mw-up,html.mw-calm .mw-glide,html.mw-calm .mw-hero,html.mw-calm .mw-view{animation:mwFade .2s ease-out var(--mwd,0ms) both!important}',
+    '@media(prefers-reduced-motion:reduce){.mw-band.in>i,.nav button svg{animation:none!important}.btn:active{transform:none}}'
   ].join('');
 
   function head() {
@@ -49,6 +61,9 @@
     else document.addEventListener('DOMContentLoaded', function () { document.head.appendChild(css); });
   }
   head();
+
+  document.documentElement.classList.add('motion');
+  if (calm) document.documentElement.classList.add('mw-calm');
 
   function anim(el, cls, delay, ms) {
     if (!el || el.nodeType !== 1) return;
@@ -63,8 +78,8 @@
     setTimeout(done, (delay || 0) + (ms || 800));
   }
 
-  /* Elements that are already on screen animate now, in sequence. Anything further
-     down waits for the scroll observer, so long lists glide in as you read them. */
+  /* Elements already on screen animate now in sequence; anything further down waits
+     for the scroll observer, so long lists glide in as they are read. */
   var io = null;
   if ('IntersectionObserver' in window) {
     io = new IntersectionObserver(function (list) {
@@ -85,7 +100,7 @@
   function visible(el) {
     var r = el.getBoundingClientRect();
     var vh = window.innerHeight || 800;
-    return r.height > 0 && r.top < vh * 1.04 && r.bottom > -60;
+    return r.height > 0 && r.top < vh * 1.06 && r.bottom > -80;
   }
   function reveal(box, cls, step, max) {
     if (!box) return;
@@ -102,8 +117,27 @@
   }
 
   var LISTS = ['rides', 'books', 'trip', 'hist', 'prof', 'mine', 'adm', 'stat', 'drvrt', 'vfc'];
+  var STILL = { SCRIPT: 1, STYLE: 1, IFRAME: 1, LINK: 1, TEMPLATE: 1 };
   var armed = {};
   function armLists() { for (var i = 0; i < LISTS.length; i++) armed[LISTS[i]] = true; }
+
+  /* A screen assembles itself: every block of the visible section fades and rises in
+     order, about 55ms apart, so opening a tab reads as movement rather than a swap. */
+  function cascade(sec) {
+    if (!sec) return;
+    var kids = sec.children, n = 0;
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (k.nodeType !== 1 || STILL[k.tagName]) continue;
+      if (k.id === 'mapw' || k.hasAttribute('data-mw-still')) continue;
+      if (LISTS.indexOf(k.id) >= 0 && k.children.length) continue;
+      if (visible(k)) {
+        if (n < 7) { anim(k, 'mw-up', n * 55, 720); n++; }
+      } else {
+        watch(k, 'mw-up');
+      }
+    }
+  }
 
   /* ---------- hero: parallax layers ---------- */
   var hero = document.querySelector('#v1 .hero') || document.querySelector('.hero');
@@ -112,14 +146,14 @@
 
   function pxDraw() {
     pxTick = false;
-    if (!pxOn || !hero || !layers.length) return;
+    if (!pxOn || calm || !hero || !layers.length) return;
     if (hero.offsetParent === null) return;
     var r = hero.getBoundingClientRect();
     var vh = window.innerHeight || 640;
     var p = (vh - r.top) / (vh + r.height);
     p = p < 0 ? 0 : (p > 1 ? 1 : p);
     var mid = (p - 0.5) * 2;
-    var amp = window.innerWidth < 760 ? 120 : 240;
+    var amp = window.innerWidth < 760 ? 130 : 250;
     for (var i = 0; i < layers.length; i++) {
       layers[i].el.style.transform = 'translate3d(0,' + (mid * layers[i].sp * amp).toFixed(2) + 'px,0)';
     }
@@ -143,6 +177,11 @@
       hero.insertBefore(s, hero.firstChild);
       layers.push({ el: s, sp: parseFloat(specs[i][1]) });
     }
+    var sh = document.createElement('span');
+    sh.className = 'mw-px mw-sheen';
+    sh.setAttribute('aria-hidden', 'true');
+    hero.insertBefore(sh, hero.firstChild);
+    if (calm) return;
     if ('IntersectionObserver' in window && window.requestAnimationFrame) {
       new IntersectionObserver(function (list) {
         pxOn = !!list[0].isIntersecting;
@@ -156,7 +195,18 @@
     window.addEventListener('orientationchange', function () { setTimeout(pxReq, 180); });
   }
 
-  /* ---------- section headings: sweep band ---------- */
+  function heroIn() {
+    if (!hero) return;
+    buildHero();
+    anim(hero, 'mw-hero', 0, 900);
+    if (!calm) {
+      hero.classList.add('mw-sheen-run');
+      setTimeout(function () { hero.classList.remove('mw-sheen-run'); }, 1600);
+      pxReq();
+    }
+  }
+
+  /* ---------- section titles: sweep band ---------- */
   function bands(root) {
     var hs = (root || document).querySelectorAll('.w h2');
     for (var i = 0; i < hs.length; i++) {
@@ -195,20 +245,20 @@
   /* ---------- first paint of a view ---------- */
   function enterView(sec) {
     if (!sec) return;
-    anim(sec, 'mw-view', 0, 520);
+    anim(sec, 'mw-view', 0, 560);
     var lists = sec.querySelectorAll('[id]');
     for (var i = 0; i < lists.length; i++) {
       if (LISTS.indexOf(lists[i].id) < 0 || !lists[i].children.length) continue;
       armed[lists[i].id] = false;
       reveal(lists[i], 'mw-up', 55, 8);
     }
-    var promo = sec.querySelector('.promo');
-    if (promo) reveal(promo, 'mw-glide', 60, 4);
-    if (sec.id === 'v1' && hero) {
-      buildHero();
-      anim(hero, 'mw-hero', 0, 900);
-      pxReq();
-    }
+    cascade(sec);
+    if (sec.id === 'v1') heroIn();
+  }
+  function activeSection() {
+    var secs = document.querySelectorAll('.w>section');
+    for (var i = 0; i < secs.length; i++) if (!secs[i].hidden) return secs[i];
+    return document.getElementById('v1');
   }
 
   function init() {
@@ -252,14 +302,41 @@
         if (!open) { open = true; anim(bk.firstElementChild, 'mw-up', 0, 500); }
       }).observe(bk, { childList: true });
     }
+
+    /* Coming back to the app from the background is the moment the user looks at the
+       screen again: give the open screen one short entrance instead of a frozen page. */
+    var leftAt = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { leftAt = Date.now(); return; }
+      if (!leftAt || Date.now() - leftAt < 2500) return;
+      leftAt = 0;
+      var sec = activeSection();
+      if (sec) {
+        anim(sec, 'mw-view', 0, 520);
+        if (sec.id === 'v1') heroIn();
+      }
+    });
+
+    if (reduce && reduce.addEventListener) {
+      reduce.addEventListener('change', function (e) {
+        calm = !!e.matches;
+        document.documentElement.classList.toggle('mw-calm', calm);
+        if (calm) {
+          pxOn = false;
+          for (var j = 0; j < layers.length; j++) layers[j].el.style.transform = '';
+        } else {
+          pxReq();
+        }
+      });
+    }
   }
 
-  /* The app sits behind its loading splash for the first moment; start the
-     entrance when the splash leaves, so the movement is actually seen. */
+  /* The app sits behind its loading splash for the first moment; start the entrance
+     when the splash leaves, so the movement is actually seen. */
   function start() {
     armLists();
     init();
-    enterView(document.getElementById('v1'));
+    enterView(activeSection());
   }
   function whenReady() {
     var sp = document.getElementById('sp');
@@ -277,14 +354,4 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', whenReady);
   else whenReady();
-
-  if (reduce && reduce.addEventListener) {
-    reduce.addEventListener('change', function (e) {
-      if (!e.matches) return;
-      document.documentElement.classList.remove('motion');
-      if (css.parentNode) css.parentNode.removeChild(css);
-      pxOn = false;
-      if (io) io.disconnect();
-    });
-  }
 })();
