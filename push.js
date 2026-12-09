@@ -136,14 +136,16 @@
     const st = ($('push-state') || {}).textContent || '';
     const onNow = $('push-enable') && !$('push-enable').hidden;
     let html = '';
+    const bell = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+    const card = (on, title, sub, btn, extra) => '<div class="nfp' + (extra ? ' col' : '') + '"><div class="nfr"><span class="nfi2">' + bell + '<i class="nfd ' + (on ? 'on' : 'off') + '"></i></span><div class="nft"><b>' + title + '</b><span>' + sub + '</span></div>' + (btn ? '<button class="btn nfb" id="push-home-btn" type="button">' + btn + '</button>' : '') + '</div>' + (extra ? '<div class="nfx">' + extra + '</div>' : '') + '</div>';
     if (st === 'مفعّلة ✓' || st === 'On ✓') {
-      html = '<div class="nfs">' + text('الإشعارات مفعّلة على هذا الجهاز ✓', 'Notifications are on for this device ✓') + '</div>';
+      html = card(true, text('الإشعارات مفعّلة', 'Notifications are on'), text('ستصلك تنبيهات الحجز والتحويلات على هذا الجهاز', 'Booking and transfer alerts reach this device'), '', '');
     } else if (onNow) {
-      html = '<div class="card nfc"><div><b>' + text('فعّل الإشعارات', 'Turn on notifications') + '</b><div class="mu" style="line-height:1.8">' + text('لتصلك تنبيهات الحجز والتحويلات والرسائل حتى عند إغلاق التطبيق.', 'Get booking, transfer and chat alerts even when the app is closed.') + '</div></div><button class="btn" id="push-home-btn" type="button">' + text('فعّل الإشعارات', 'Enable notifications') + '</button></div>';
+      html = card(false, text('فعّل الإشعارات', 'Turn on notifications'), text('تنبيهات الحجز والتحويلات حتى عند إغلاق التطبيق', 'Alerts even when the app is closed'), text('تفعيل', 'Enable'), '');
     } else if (st === 'يلزم التثبيت' || st === 'Install first') {
-      html = '<div class="card nfc"><b>' + text('لتفعيل الإشعارات على الآيفون', 'To get notifications on iPhone') + '</b><div class="mu" style="line-height:1.9">' + (($('push-copy') || {}).textContent || '') + '</div></div>';
+      html = card(false, text('الإشعارات على الآيفون', 'Notifications on iPhone'), text('تعمل من التطبيق المثبّت على الشاشة الرئيسية', 'Works from the home-screen app'), '', (($('push-copy') || {}).textContent || ''));
     } else if (st === 'محظورة' || st === 'Blocked') {
-      html = '<div class="card nfc"><b>' + text('الإشعارات محظورة', 'Notifications are blocked') + '</b><div class="mu" style="line-height:1.8">' + (($('push-copy') || {}).textContent || '') + '</div></div>';
+      html = card(false, text('الإشعارات محظورة', 'Notifications are blocked'), text('يلزم السماح بها من إعدادات المتصفح', 'Allow them in browser settings'), '', (($('push-copy') || {}).textContent || ''));
     }
     if (h.dataset.h !== html) {
       h.dataset.h = html; h.innerHTML = html;
