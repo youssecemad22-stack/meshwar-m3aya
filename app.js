@@ -672,9 +672,10 @@ toast('اتحفظت الإعدادات.');await loadConfig();await admLoad();ren
 const originalRouteFromLink=routeFromLink;
 routeFromLink=function(){originalRouteFromLink();if(DRIVER_ENTRY){S.ob=1;save();tab(2)}};
 
-const killSp=()=>{const s=$('sp');if(s){s.style.opacity=0;setTimeout(()=>s.remove(),500)}};
+const SP_T0=Date.now();
+const killSp=()=>{const s=$('sp');if(!s)return;const w=Math.max(0,900-(Date.now()-SP_T0));setTimeout(()=>{const e=$('sp');if(e){e.style.opacity=0;setTimeout(()=>e.remove(),300)}},w)};
 (async function boot(){
-  setTimeout(killSp,2500);
+  setTimeout(killSp,1600);
   await loadPoints();
   map();selr();
   $('rt').innerHTML=R.map((r,i)=>`<option value="${i}">${r.n}</option>`).join('');
