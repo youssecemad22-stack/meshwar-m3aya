@@ -174,3 +174,10 @@ Object.assign(UI_COPY,{
  'العمليات':['العمليات','Activity']
 });
 uiInit();
+
+Object.assign(UI_COPY,{
+'إعادة تعيين كلمة المرور':['إعادة تعيين كلمة المرور','Reset your password'],
+'إعادة التعيين تتم عن طريق إدارة مشوار معايا. اضغط «بلّغ عن مشكلة» في تبويب حسابي، واكتب بريد حسابك في التفاصيل، وسترسل لك الإدارة كلمة مرور جديدة مباشرة.':['إعادة التعيين تتم عن طريق إدارة مشوار معايا. اضغط «بلّغ عن مشكلة» في تبويب حسابي، واكتب بريد حسابك في التفاصيل، وسترسل لك الإدارة كلمة مرور جديدة مباشرة.','Reset is done by the Meshwar M3aya team. Open “Report a problem” in the Account tab, write your account email in the details, and the team will set a new password for you.'],
+'لا ترسل كلمة مرورك الحالية إلى أي شخص.':['لا ترسل كلمة مرورك الحالية إلى أي شخص.','Never send your current password to anyone.'],
+'رجوع لتسجيل الدخول':['رجوع لتسجيل الدخول','Back to sign in']
+});
