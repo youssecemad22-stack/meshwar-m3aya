@@ -18,6 +18,7 @@
   var CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   var MWA = { q: '', g: 'all' };
   var REDUCE = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  if (REDUCE && REDUCE.matches) document.documentElement.classList.add('mw-calm');
 
   function icon(name) { return typeof uiIcon === 'function' ? uiIcon(name) : ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
@@ -114,7 +115,7 @@
       '.mwemg{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
       '.mwemg a{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;background:#B91C1C;color:#fff;border-radius:12px;min-height:46px;font:700 15px Cairo,sans-serif}',
       '.mwemg a:active{transform:scale(.98)}',
-      '@media(prefers-reduced-motion:reduce){.mw-rise,.mw-glide,.mw-heroin{animation:mwCalmIn .2s ease-out var(--mwd,0ms) both!important}.mwband.in>i{animation:none!important}}'
+      'html.mw-calm .mw-rise,html.mw-calm .mw-glide,html.mw-calm .mw-heroin{animation:mwCalmIn .2s ease-out var(--mwd,0ms) both!important}'
     ].join('');
     document.head.appendChild(s);
   }
