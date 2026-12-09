@@ -350,6 +350,9 @@
     new MutationObserver(function () {
       if (!document.getElementById('sp')) go();
     }).observe(document.body, { childList: true });
+    /* app.js raises this as the splash starts to clear, so the first screen
+       assembles under the fading splash instead of after it. */
+    document.addEventListener('mw:reveal', go);
     setTimeout(go, 2600);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', whenReady);
