@@ -6,6 +6,7 @@
   let deferredInstall = null;
   let registration = null;
   let reloading = false;
+  const pageStart = Date.now();
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function showStatus() {
@@ -90,6 +91,9 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (reloading || !hadController) return;
       if (midEdit()) { offerReload(); return; }
+      // A phone that just opened the app must not restart it under the splash:
+      // the next launch picks the new shell up instead.
+      if (Date.now() - pageStart < 2500) return;
       reloading = true; location.reload();
     });
     window.addEventListener('load', async () => {
