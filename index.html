@@ -129,7 +129,7 @@ input:disabled{opacity:.6;background:var(--soft)}
 .seats{display:flex;gap:2px}.seats svg{width:20px;height:20px;fill:var(--ac)}.seats svg.e{fill:var(--bd)}
 .sk{height:150px;border-radius:14px;margin:10px 0;background:linear-gradient(90deg,var(--card) 25%,var(--soft) 50%,var(--card) 75%);background-size:200% 100%;animation:shim 1s infinite}@keyframes shim{to{background-position:-200% 0}}
 .nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.nav button[aria-selected="true"] svg{background:var(--soft);padding:3px 16px;box-sizing:content-box;border-radius:14px}
-#ob[hidden],#au[hidden]{display:none}
+#ob[hidden],#au[hidden],#n6[hidden]{display:none}
 #ob,#au{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center;overflow-y:auto}#au label{align-self:flex-start;max-width:320px;width:100%}#au input{max-width:320px;width:100%}
 .ob svg{width:130px;height:auto}.ob i{display:inline-block;animation:bob 1.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-12px)}}
 .dots{display:flex;gap:6px}.dots span{width:8px;height:8px;border-radius:4px;background:var(--bd);transition:all .3s}.dots span.on{width:24px;background:var(--ac)}
@@ -555,7 +555,7 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
 <div id="toast" role="status"></div>
 <script src="./ui.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./app.js?v=39"></script>
+<script src="./app.js?v=40"></script>
 <dialog id="pwa-help" class="pwa" aria-labelledby="pwa-help-title"><h2 id="pwa-help-title"></h2><p id="pwa-help-copy"></p><button id="pwa-help-close" class="btn" type="button"></button></dialog>
 <script src="./pwa.js" defer></script>
 <script src="./motion.js" defer></script>
