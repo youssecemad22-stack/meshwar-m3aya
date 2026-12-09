@@ -137,9 +137,13 @@
     const onNow = $('push-enable') && !$('push-enable').hidden;
     let html = '';
     const bell = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
-    const card = (on, title, sub, btn, extra) => '<div class="nfp' + (extra ? ' col' : '') + '"><div class="nfr"><span class="nfi2">' + bell + '<i class="nfd ' + (on ? 'on' : 'off') + '"></i></span><div class="nft"><b>' + title + '</b><span>' + sub + '</span></div>' + (btn ? '<button class="btn nfb" id="push-home-btn" type="button">' + btn + '</button>' : '') + '</div>' + (extra ? '<div class="nfx">' + extra + '</div>' : '') + '</div>';
+    const card = (on, title, sub, btn, extra) => '<div class="nfp' + (extra ? ' col' : '') + '"><div class="nfr"><span class="nfi2">' + bell + '<i class="nfd ' + (on ? 'on' : 'off') + '"></i></span><div class="nft"><b>' + title + '</b><span>' + sub + '</span></div>' + (btn ? '<button class="btn nfb" id="push-home-btn" type="button">' + btn + '</button>' : '<span class="nfa" aria-hidden="true">\u2039</span>') + '</div>' + (extra ? '<div class="nfx">' + extra + '</div>' : '') + '</div>';
     if (st === 'مفعّلة ✓' || st === 'On ✓') {
-      html = card(true, text('الإشعارات مفعّلة', 'Notifications are on'), text('ستصلك تنبيهات الحجز والتحويلات على هذا الجهاز', 'Booking and transfer alerts reach this device'), '', '');
+      const unread = unreadCount();
+      const sub = unread
+        ? text('لديك إشعارات جديدة (' + unread + ') · اضغط للعرض والإعدادات', unread + ' new notification' + (unread > 1 ? 's' : '') + ' · tap to view and manage')
+        : text('ستصلك تنبيهات الحجز والتحويلات على هذا الجهاز · اضغط للعرض والإعدادات', 'Booking and transfer alerts reach this device · tap to view and manage');
+      html = card(true, text('الإشعارات مفعّلة', 'Notifications are on'), sub, '', '');
     } else if (onNow) {
       html = card(false, text('فعّل الإشعارات', 'Turn on notifications'), text('تنبيهات الحجز والتحويلات حتى عند إغلاق التطبيق', 'Alerts even when the app is closed'), text('تفعيل', 'Enable'), '');
     } else if (st === 'يلزم التثبيت' || st === 'Install first') {
@@ -151,8 +155,127 @@
       h.dataset.h = html; h.innerHTML = html;
       const b = $('push-home-btn');
       if (b) b.addEventListener('click', async () => { b.disabled = true; await enable(); b.disabled = false; render(); });
+      const nfp = h.querySelector('.nfp');
+      if (nfp) {
+        nfp.setAttribute('role', 'button');
+        nfp.setAttribute('tabindex', '0');
+        nfp.style.cursor = 'pointer';
+        nfp.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('button')) return; notifSheet(); });
+        nfp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); notifSheet(); } });
+      }
     }
   }
+  /* The home card opens this sheet: the notification list plus this device's push settings. */
+  const STATE_KEY = 'carpool-live-v1';
+  function stateNotifications() {
+    try {
+      const st = JSON.parse(localStorage.getItem(STATE_KEY) || '{}') || {};
+      return Array.isArray(st.nt) ? st.nt : [];
+    } catch (_) { return []; }
+  }
+  function unreadCount() { return stateNotifications().filter(x => x && !x.r).length; }
+  function whenText(at) {
+    try { if (typeof window.ago === 'function') return window.ago(at); } catch (_) {}
+    try { return new Date(at).toLocaleString(isEn() ? 'en' : 'ar-EG'); } catch (_) { return ''; }
+  }
+  async function pushState() {
+    if (!supported) return { state: 'unsupported', label: text('غير مدعومة', 'Unsupported'), copy: text('هذا المتصفح لا يدعم إشعارات الويب.', 'This browser does not support web push.'), action: '', actionText: '', next: '' };
+    if (ios && !standalone()) return { state: 'install', label: text('يلزم التثبيت', 'Install first'), copy: text('على الآيفون: أضف التطبيق إلى الشاشة الرئيسية من Safari، ثم افتحه من الأيقونة وفعّل الإشعارات من هنا.', 'On iPhone, add the app to your home screen from Safari, open it from the icon, then enable notifications here.'), action: '', actionText: '', next: '' };
+    if (Notification.permission === 'denied') return { state: 'blocked', label: text('محظورة', 'Blocked'), copy: text('الإشعارات محظورة من المتصفح. اسمح بها من إعدادات الموقع ثم عُد إلى هنا.', 'Notifications are blocked by the browser. Allow them in site settings, then come back.'), action: '', actionText: '', next: '' };
+    const sub = await currentSub();
+    if (Notification.permission === 'granted' && sub) return { state: 'on', label: text('مفعّلة', 'On'), copy: text('ستصلك تنبيهات الحجز والتحويلات والرسائل على هذا الجهاز حتى عند إغلاق التطبيق.', 'This device gets booking, transfer and message alerts, even when the app is closed.'), action: 'off', actionText: text('إيقاف الإشعارات على هذا الجهاز', 'Turn off notifications on this device'), next: 'off' };
+    return { state: 'off', label: text('غير مفعّلة', 'Off'), copy: text('فعّل الإشعارات لتصلك تنبيهات الحجز والتحويلات والرسائل حتى عند إغلاق التطبيق.', 'Turn them on to get booking, transfer and message alerts, even when the app is closed.'), action: 'on', actionText: text('تفعيل الإشعارات', 'Turn on notifications'), next: 'on' };
+  }
+  async function drawSettings(slot) {
+    if (!slot) return;
+    const s = await pushState();
+    slot.innerHTML = '';
+    slot.style.cssText = 'margin-top:12px;padding-top:12px;border-top:1px dashed var(--bd);display:flex;flex-direction:column;gap:8px';
+    const head = document.createElement('div');
+    head.className = 'row';
+    const t = document.createElement('b');
+    t.style.fontSize = '14px';
+    t.textContent = text('إشعارات هذا الجهاز', 'Notifications on this device');
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.textContent = s.label;
+    head.appendChild(t); head.appendChild(chip); slot.appendChild(head);
+    const p = document.createElement('p');
+    p.className = 'mu';
+    p.style.margin = '0';
+    p.textContent = s.copy;
+    slot.appendChild(p);
+    if (!s.action) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn' + (s.action === 'off' ? ' g' : '');
+    btn.style.minHeight = '44px';
+    btn.textContent = s.actionText;
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      if (s.action === 'off') await disable(); else await enable();
+      const said = (($('push-copy') || {}).textContent || '');
+      await render();
+      await drawSettings(slot);
+      const after = await pushState();
+      if (after.state !== s.next && said) {
+        const n = document.createElement('p');
+        n.className = 'mu';
+        n.style.margin = '0';
+        n.textContent = said;
+        slot.appendChild(n);
+      }
+    });
+    slot.appendChild(btn);
+  }
+  function notifSheet() {
+    const bk = $('bk');
+    if (!bk) return;
+    let card = null;
+    if (typeof window.nsh === 'function') { try { window.nsh(); card = bk.querySelector('.card'); } catch (_) { card = null; } }
+    if (!card) {
+      const nt = stateNotifications();
+      bk.innerHTML = '';
+      card = document.createElement('div');
+      card.className = 'card';
+      const head = document.createElement('div');
+      head.className = 'row';
+      const b = document.createElement('b');
+      b.textContent = text('الإشعارات', 'Notifications');
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'btn g';
+      close.style.minHeight = '36px';
+      close.textContent = text('إغلاق', 'Close');
+      close.addEventListener('click', () => { bk.innerHTML = ''; });
+      head.appendChild(b); head.appendChild(close); card.appendChild(head);
+      if (nt.length) {
+        nt.slice(0, 30).forEach(x => {
+          const row = document.createElement('div');
+          row.className = 'tl';
+          const body = document.createElement('div');
+          body.textContent = String(x && x.t != null ? x.t : '');
+          const when = document.createElement('div');
+          when.className = 'mu';
+          when.textContent = whenText(x && x.at);
+          body.appendChild(when);
+          row.appendChild(document.createElement('i'));
+          row.appendChild(body);
+          card.appendChild(row);
+        });
+      } else {
+        const empty = document.createElement('span');
+        empty.className = 'mu';
+        empty.textContent = text('لا توجد إشعارات حتى الآن.', 'No notifications yet.');
+        card.appendChild(empty);
+      }
+      bk.appendChild(card);
+    }
+    let slot = card.querySelector('#mwn-push-set');
+    if (!slot) { slot = document.createElement('div'); slot.id = 'mwn-push-set'; card.appendChild(slot); }
+    drawSettings(slot);
+  }
+
   function buildCard() {
     if ($('push-card')) return;
     const profile = $('v5');
