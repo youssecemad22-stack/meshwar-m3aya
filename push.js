@@ -137,7 +137,7 @@
     const onNow = $('push-enable') && !$('push-enable').hidden;
     let html = '';
     if (st === 'مفعّلة ✓' || st === 'On ✓') {
-      html = '<div class="mu" style="padding:0 4px 10px;font-size:12px">' + text('الإشعارات مفعّلة على هذا الجهاز ✓', 'Notifications are on for this device ✓') + '</div>';
+      html = '<div class="nfs">' + text('الإشعارات مفعّلة على هذا الجهاز ✓', 'Notifications are on for this device ✓') + '</div>';
     } else if (onNow) {
       html = '<div class="card nfc"><div><b>' + text('فعّل الإشعارات', 'Turn on notifications') + '</b><div class="mu" style="line-height:1.8">' + text('لتصلك تنبيهات الحجز والتحويلات والرسائل حتى عند إغلاق التطبيق.', 'Get booking, transfer and chat alerts even when the app is closed.') + '</div></div><button class="btn" id="push-home-btn" type="button">' + text('فعّل الإشعارات', 'Enable notifications') + '</button></div>';
     } else if (st === 'يلزم التثبيت' || st === 'Install first') {
