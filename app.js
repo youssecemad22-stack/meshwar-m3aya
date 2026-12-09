@@ -673,9 +673,9 @@ const originalRouteFromLink=routeFromLink;
 routeFromLink=function(){originalRouteFromLink();if(DRIVER_ENTRY){S.ob=1;save();tab(2)}};
 
 const SP_T0=Date.now();
-const killSp=()=>{const s=$('sp');if(!s)return;const w=Math.max(0,900-(Date.now()-SP_T0));setTimeout(()=>{const e=$('sp');if(e){e.style.opacity=0;setTimeout(()=>e.remove(),300)}},w)};
+const killSp=()=>{const s=$('sp');if(!s)return;const w=Math.max(0,700-(Date.now()-SP_T0));setTimeout(()=>{const e=$('sp');if(e){e.style.opacity=0;setTimeout(()=>e.remove(),260)}},w)};
 (async function boot(){
-  setTimeout(killSp,1600);
+  setTimeout(killSp,1400);
   await loadPoints();
   map();selr();
   $('rt').innerHTML=R.map((r,i)=>`<option value="${i}">${r.n}</option>`).join('');
