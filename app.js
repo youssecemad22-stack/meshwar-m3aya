@@ -138,12 +138,12 @@ async function refreshMyBooks(notify){
   MYBOOKS=data.map(adaptBooking).filter(b=>R[b.rt]&&PTS[b.p]&&b.price!=null);
   if(notify)MYBOOKS.forEach(b=>{const o=old[b.bid];if(!o)return;
     if(o.st!==b.st){
-      if(b.st==='accepted')ntf('السواق وافق على عرضك · '+b.price+' جنيه');
-      else if(b.st==='countered')ntf('السواق رد بسعر '+b.price+' جنيه');
-      else if(b.st==='onboard')ntf('السواق أكد إنك ركبت. رحلة سعيدة');
-      else if(b.st==='cancelled'&&o.st!=='cancelled')ntf('اتلغى حجزك في مشوار '+R[b.rt].n)}
-    if(!o.arrv&&b.arrv&&b.st==='accepted')ntf('السواق وصل لنقطتك · مشوار '+R[b.rt].n);
-    if(o.rst&&o.rst!==b.rst&&b.rst==='active'&&['accepted','onboard'].includes(b.st))ntf('رحلتك بدأت · مشوار '+R[b.rt].n+' على الطريق')});
+      if(b.st==='accepted')ntf('وافق السائق على عرضك بسعر '+b.price+' جنيه');
+      else if(b.st==='countered')ntf('اقترح السائق سعرًا مختلفًا: '+b.price+' جنيه');
+      else if(b.st==='onboard')ntf('أكّد السائق صعودك. نتمنى لك رحلة سعيدة');
+      else if(b.st==='cancelled'&&o.st!=='cancelled')ntf('أُلغي حجزك في المشوار '+R[b.rt].n)}
+    if(!o.arrv&&b.arrv&&b.st==='accepted')ntf('وصل السائق إلى نقطة الركوب · '+R[b.rt].n);
+    if(o.rst&&o.rst!==b.rst&&b.rst==='active'&&['accepted','onboard'].includes(b.st))ntf('بدأت رحلتك على الطريق '+R[b.rt].n)});
 }
 async function refreshPax(notify){
   if(!MYRIDES.length){PAX={};return}
@@ -152,9 +152,9 @@ async function refreshPax(notify){
   await loadNames(data.map(b=>b.passenger_id));
   const old=PAX;PAX={};data.forEach(b=>{(PAX[b.ride_id]=PAX[b.ride_id]||[]).push(b)});
   if(notify)data.forEach(b=>{const prev=(old[b.ride_id]||[]).find(x=>x.id===b.id);
-    if(!prev&&b.status==='pending')ntf('عرض حجز جديد على مشوارك: '+b.price+' جنيه');
-    if(!prev&&b.status==='accepted')ntf('مقعد اتحجز في مشوارك: '+b.price+' جنيه');
-    if(prev&&prev.status!==b.status&&b.status==='accepted'&&prev.status==='countered')ntf('الراكب قبل سعرك '+b.price+' جنيه')});
+    if(!prev&&b.status==='pending')ntf('وصلك طلب حجز جديد بسعر '+b.price+' جنيه');
+    if(!prev&&b.status==='accepted')ntf('تم حجز مقعد في مشوارك بسعر '+b.price+' جنيه');
+    if(prev&&prev.status!==b.status&&b.status==='accepted'&&prev.status==='countered')ntf('قبل الراكب سعرك: '+b.price+' جنيه')});
 }
 async function refreshTx(){const{data}=await sb.from('transactions').select('*').order('created_at',{ascending:false}).limit(30);TX=data||[]}
 async function loadConfig(){try{const{data,error}=await sb.rpc('app_config');if(!error&&data)CFG=Object.assign(CFG,data)}catch(e){}}
@@ -936,3 +936,20 @@ m.textContent='اتعيّن ✓ — انسخه وسلّمه للمستخدم د�
 function ADM_INC(){return localStorage.getItem('admInc')==='1'}
 function admToggleInc(v){localStorage.setItem('admInc',v?'1':'0');ADM=null;admLoad();toast(v?'الأرقام بقت شاملة نشاط حساب الأدمن':'الأرقام بقت من غير نشاط حساب الأدمن')}
 function admIncHTML(){return '<div class="row" id="admtog" style="justify-content:space-between;gap:12px;align-items:center;margin:0 0 10px"><span class="mu" style="flex:1">الأرقام تحت من غير نشاط حسابات الأدمن. فعّل الخيار لو عايز تشوف كل حاجة.</span><label class="row" style="gap:8px;cursor:pointer;flex:none"><input type="checkbox" id="admInc" style="width:20px;min-height:20px" '+(ADM_INC()?'checked':'')+' onchange="admToggleInc(this.checked)"><span style="white-space:nowrap">إظهار نشاط الأدمن</span></label></div>'}
+
+/* home notifications strip */
+function nfAct(t){
+ if(/طلب حجز|حجز مقعد|قبل الراكب/.test(t))return[2,'افتح القيادة'];
+ if(/تحويل|رصيدك/.test(t))return[window.MYRIDES&&MYRIDES.length?2:5,'عرض الرصيد'];
+ if(/إنذار|إيقاف|حسابك/.test(t))return[5,'عرض التفاصيل'];
+ return[3,'افتح رحلتي']}
+function nfGo(i){const x=(S.nt||[])[i];if(!x)return;x.r=1;save();bell();tab(nfAct(x.t)[0])}
+function nfAll(){(S.nt||[]).forEach(x=>x.r=1);save();bell()}
+function nfRender(){const e=$('nf');if(!e)return;const n=(S.nt||[]).map((x,i)=>({x,i})).filter(o=>!o.x.r).slice(0,3),c=(S.nt||[]).filter(x=>!x.r).length;
+ const h=n.length?`<div class="card nfc" role="region" aria-label="الإشعارات"><div class="row"><b>إشعارات جديدة <span class="chip ok">${c}</span></b><span class="row" style="gap:6px"><button class="btn g" style="min-height:32px;padding:0 10px;font-size:12px" onclick="nsh()">عرض الكل</button><button class="btn g" style="min-height:32px;padding:0 10px;font-size:12px" onclick="nfAll()">تم</button></span></div>${n.map(o=>{const a=nfAct(o.x.t);return `<div class="row nfi"><div><div>${esc(o.x.t)}</div><div class="mu">${ago(o.x.at)}</div></div><button class="btn" style="min-height:36px;padding:0 14px;flex:none" onclick="nfGo(${o.i})">${a[1]}</button></div>`}).join('')}</div>`:'';
+ if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
+{const _bell=bell;bell=function(){_bell();nfRender()}}
+{const _render=render;render=function(){const r=_render.apply(this,arguments);nfRender();return r}}
+{const _tups=refreshTups;let seen=null;refreshTups=async function(){await _tups.apply(this,arguments);const m={};(MYTUPS||[]).forEach(x=>m[x.id]=x.status);if(seen){(MYTUPS||[]).forEach(x=>{if(seen[x.id]&&seen[x.id]!==x.status){if(x.status==='approved')ntf('تم استلام تحويلك وإضافة '+x.amount+' جنيه إلى رصيدك');else if(x.status==='rejected')ntf('لم نتمكن من تأكيد تحويلك بمبلغ '+x.amount+' جنيه. يرجى مراجعة بياناته')}})}seen=m}}
+{const _pol=policyLoad;let pw=null,ps=null,first=true;policyLoad=async function(){await _pol.apply(this,arguments);if(!PROFILE)return;const w=PROFILE.warnings||0,s=PROFILE.suspended_until||null;if(!first){if(w>pw)ntf('وصلك إنذار على حسابك بسبب عدم الحضور. يرجى مراجعة سياسة الإلغاء');if(s&&s!==ps)ntf('تم إيقاف حسابك مؤقتًا. يرجى التواصل مع الدعم عبر «بلّغ عن مشكلة»')}pw=w;ps=s;first=false}}
+setTimeout(nfRender,1200);
