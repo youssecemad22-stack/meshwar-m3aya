@@ -69,7 +69,7 @@ if(!S)S={fv:[],rc:[],th:'',nt:[],goal:300,rm:{}};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 
 // ---------- server caches ----------
-let ME=null,PROFILE=null,RIDES=[],MYBOOKS=[],MYRIDES=[],PAX={},TX=[],RQS=[],NAMES={},VFD={},RATINGS={};let MYVF=null,VFD_UP={};
+let ME=null,PROFILE=null,RIDES=[],MYBOOKS=[],MYRIDES=[],PAX={},TX=[],RQS=[],NAMES={},VFD={},RATINGS={};let MYVF=null,VFD_UP={},VF_ERR='';
 let bk=null,bp=null,off=0,wkf=false,ps=1,hv='p',so='t',BD={},oi=0,man={},hd=null,wo=false,vbs=[],rv={n:0,tags:[]};
 let wst={s:1,a:100,c:false,m:null,go:0,t:'n'},chatMsgs=[],chatBid=null,IS_ADMIN=false,RT_SUM={},MYRATES=[],ADM=null;
 let RAL=[],REFCOUNT=null,REFMINE=null,DPUB={},DCHAT={},DCHAT_OPEN={},CHAT_SEEN={};
@@ -369,13 +369,20 @@ const chip=st==='approved'?'<span class="chip ok">موثّق ✓</span>':st==='p
 let body='';
 if(st==='approved')body=`<div class="row"><span>رخصة القيادة والبطاقة القومية</span><span class="chip ok">موثّقة ✓</span></div><span class="mu">شارة التوثيق بتظهر جنب اسمك لكل الركاب.</span>`;
 else if(st==='pending')body=`<span class="mu">مستنداتك قيد المراجعة. هنبلغك بإشعار أول ما تتوثق، وساعتها تقدر تنشر مشوارك.</span>`;
-else body=`${st==='rejected'?'<span class="mu" style="color:#DC2626;display:block">مستنداتك اترفضت.'+(v.review_note?' السبب: '+esc(v.review_note):'')+' ارفع صور أوضح وحاول تاني.</span>':''}<span class="mu">ارفع صورة رخصة القيادة والبطاقة القومية. النشر متاح بعد الموافقة على مستنداتك، وشارة التوثيق تظهر لكل الركاب.</span><div class="g2">${vfIn('license','رخصة القيادة')}${vfIn('nid','الرقم القومي')}${vfIn('car','رخصة العربية (اختياري)')}</div><button class="btn" onclick="vfSubmit()">ابعت المستندات</button>`;
+else body=`${st==='rejected'?'<span class="mu" style="color:#DC2626;display:block">مستنداتك اترفضت.'+(v.review_note?' السبب: '+esc(v.review_note):'')+' ارفع صور أوضح وحاول تاني.</span>':''}<span class="mu">ارفع صورة رخصة القيادة والبطاقة القومية. النشر متاح بعد الموافقة على مستنداتك، وشارة التوثيق تظهر لكل الركاب.</span><div class="g2">${vfIn('license','رخصة القيادة')}${vfIn('nid','الرقم القومي')}${vfIn('car','رخصة العربية (اختياري)')}</div>${VF_ERR?'<span class="er" style="display:block;margin-top:8px">'+esc(VF_ERR)+'</span>':''}<button class="btn" onclick="vfSubmit()">ابعت المستندات</button>`;
 e.innerHTML=`<div class="card"><div class="row"><b>وثّق حسابك بالمستندات</b>${chip}</div>${body}</div>`}
 function vfIn(k,l){const has=!!VFD_UP[k];return `<input type="file" id="vf_${k}" accept="image/*" style="display:none" onchange="vfFile('${k}',this)"><button class="btn g" style="width:100%" onclick="$('vf_${k}').click()">${has?'✓ ':''}${l}</button>`}
 function vfFile(k,inp){const f=inp.files&&inp.files[0];if(!f)return;
-imgDataURL(f).then(u=>{VFD_UP[k]=u;vfr()}).catch(()=>toast('الصورة دي مش شغالة. جرب صورة تانية.'))}
+imgDataURL(f).then(u=>{VF_ERR='';VFD_UP[k]=u;vfr()}).catch(()=>{delete VFD_UP[k];VF_ERR='الصورة دي مش مقروءة. اختار صورة تانية أوضح.';vfr();toast('الصورة دي مش مقروءة. اختار صورة تانية أوضح.')}).then(()=>{try{inp.value=''}catch(e){}})}
 function imgDataURL(f){return new Promise((res,rej)=>{const rd=new FileReader();
-rd.onload=()=>{const img=new Image();img.onload=()=>{const M=1200,k=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.75))};img.onerror=rej;img.src=rd.result};rd.onerror=rej;rd.readAsDataURL(f)})}
+rd.onload=()=>{const img=new Image();img.onload=()=>{const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+if(!w||!h)return rej(new Error('empty image'));
+const M=1200,k=Math.min(1,M/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+const g=c.getContext('2d');if(!g)return rej(new Error('no canvas'));
+try{g.drawImage(img,0,0,c.width,c.height)}catch(e){return rej(e)}
+let out='';try{out=c.toDataURL('image/jpeg',.75)}catch(e){return rej(e)}
+if(!/^data:image\/jpeg;base64,/.test(out)||out.length<400)return rej(new Error('empty output'));
+res(out)};img.onerror=()=>rej(new Error('decode failed'));img.src=rd.result};rd.onerror=()=>rej(new Error('read failed'));rd.readAsDataURL(f)})}
 async function vfSubmit(){const L=VFD_UP.license,N=VFD_UP.nid,C=VFD_UP.car||null;
 if(!L||!N)return toast('ارفع صورة رخصة القيادة والبطاقة القومية الأول.');
 const row={driver_id:ME,license_photo:L,nid_photo:N,car_photo:C,status:'pending',submitted_at:new Date().toISOString()};
