@@ -13,6 +13,19 @@
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined';
+  /* Web push is only real in a standalone home-screen app on iOS, and it is absent from
+     in-app browsers (WhatsApp, Instagram, Facebook, any WKWebView). In those places the
+     Notification API is missing or reports "denied" before anyone was ever asked, so it is
+     not a block the person can lift and must never be shown as one. */
+  const webview = /(WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Line\/|MicroMessenger|Snapchat|TikTok|musical_ly)/i.test(navigator.userAgent)
+    || (/iPhone|iPad|iPod/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent))
+    || /; wv\)/.test(navigator.userAgent);
+  const needsInstall = () => ios && !standalone();
+  /* False when this context cannot do web push at all: the card then only explains how to get it. */
+  const capable = () => supported && !needsInstall() && !webview;
+  const permission = () => {
+    try { return typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'; } catch (_) { return 'unsupported'; }
+  };
 
   function b64ToU8(base64) {
     const pad = '='.repeat((4 - base64.length % 4) % 4);
@@ -63,9 +76,10 @@
   }
   async function enable() {
     const btn = $('push-enable');
+    if (!capable()) { note(whereText()); return; }
     btn.disabled = true;
     try {
-      let perm = Notification.permission;
+      let perm = permission();
       if (perm === 'default') perm = await Notification.requestPermission();
       if (perm !== 'granted') { note(text('لم يتم منح الإذن. يمكنك السماح بالإشعارات من إعدادات الموقع في المتصفح.', 'Permission was not granted. Allow notifications from the browser site settings.')); return; }
       const reg = await navigator.serviceWorker.ready;
@@ -84,6 +98,11 @@
     if (sub) { try { await sub.unsubscribe(); } catch (_) {} await dropSub(sub.endpoint); }
     render();
   }
+  function whereText() {
+    return needsInstall()
+      ? text('على الآيفون تعمل الإشعارات من التطبيق المثبّت على الشاشة الرئيسية: افتح التطبيق في Safari، اضغط زر المشاركة، اختر «إضافة إلى الشاشة الرئيسية»، ثم افتحه من الأيقونة.', 'On iPhone, notifications work from the app on your home screen: open the app in Safari, tap Share, choose "Add to Home Screen", then open it from the icon.')
+      : text('الإشعارات تعمل من متصفح الموبايل (Chrome أو Safari) وليس من داخل تطبيق آخر. افتح الموقع في المتصفح لتفعيلها.', 'Notifications work from your phone browser (Chrome or Safari), not inside another app. Open the site in the browser to turn them on.');
+  }
   function note(msg) {
     const copy = $('push-copy');
     if (copy) copy.textContent = msg;
@@ -92,28 +111,32 @@
     const card = $('push-card');
     if (!card) return;
     const state = $('push-state'), copy = $('push-copy'), on = $('push-enable'), off = $('push-disable');
-    if (!supported) {
-      state.textContent = text('غير مدعومة', 'Unsupported');
-      copy.textContent = ios
-        ? text('على الآيفون تعمل الإشعارات من النسخة المثبتة على الشاشة الرئيسية فقط. يرجى تثبيت التطبيق أولًا.', 'On iPhone, notifications only work from the home-screen app. Use "Install on your phone" below first.')
-        : text('هذا المتصفح لا يدعم إشعارات الويب.', 'This browser does not support web push.');
-      on.hidden = true; off.hidden = true;
-      return;
-    }
-    if (ios && !standalone()) {
+    if (needsInstall()) {
       state.textContent = text('يلزم التثبيت', 'Install first');
       copy.textContent = text('على الآيفون: ١) افتح التطبيق في Safari. ٢) اضغط زر المشاركة. ٣) اختر «إضافة إلى الشاشة الرئيسية». ٤) افتح التطبيق من الأيقونة ثم فعّل الإشعارات.', 'On iPhone: add the app to your home screen from the Safari share button, then open it from the icon and enable notifications here.');
       on.hidden = true; off.hidden = true;
       return;
     }
-    if (Notification.permission === 'denied') {
+    if (webview) {
+      state.textContent = text('من المتصفح', 'Use the browser');
+      copy.textContent = whereText();
+      on.hidden = true; off.hidden = true;
+      return;
+    }
+    if (!supported) {
+      state.textContent = text('غير مدعومة', 'Unsupported');
+      copy.textContent = text('هذا المتصفح لا يدعم إشعارات الويب.', 'This browser does not support web push.');
+      on.hidden = true; off.hidden = true;
+      return;
+    }
+    if (permission() === 'denied') {
       state.textContent = text('محظورة', 'Blocked');
       copy.textContent = text('الإشعارات محظورة من المتصفح. يرجى السماح بها من إعدادات الموقع ثم العودة هنا.', 'Notifications are blocked by the browser. Allow them in site settings, then come back.');
       on.hidden = true; off.hidden = true;
       return;
     }
     const sub = await currentSub();
-    if (Notification.permission === 'granted' && sub) {
+    if (permission() === 'granted' && sub) {
       state.textContent = text('مفعّلة ✓', 'On ✓');
       copy.textContent = text('ستصلك إشعارات الحجز والتحويلات والرسائل على هذا الجهاز حتى عند إغلاق التطبيق.', 'This device gets a notification when someone books with you or messages you, even when the app is closed.');
       on.hidden = true; off.hidden = false;
@@ -129,7 +152,7 @@
     await renderCard();
     const ses = session();
     let h = $('push-home');
-    if (!ses) { if (h) h.remove(); return; }
+    if (!ses || !capable()) { if (h) h.remove(); return; }
     const host = $('nf');
     if (!host) return;
     if (!h) { h = document.createElement('div'); h.id = 'push-home'; host.parentNode.insertBefore(h, host); }
@@ -142,8 +165,6 @@
       html = card(true, text('الإشعارات مفعّلة', 'Notifications are on'), text('ستصلك تنبيهات الحجز والتحويلات على هذا الجهاز · اضغط للعرض والإعدادات', 'Booking and transfer alerts reach this device · tap to view and manage'), '', '');
     } else if (onNow) {
       html = card(false, text('فعّل الإشعارات', 'Turn on notifications'), text('تنبيهات الحجز والتحويلات حتى عند إغلاق التطبيق', 'Alerts even when the app is closed'), text('تفعيل', 'Enable'), '');
-    } else if (st === 'يلزم التثبيت' || st === 'Install first') {
-      html = card(false, text('الإشعارات على الآيفون', 'Notifications on iPhone'), text('تعمل من التطبيق المثبّت على الشاشة الرئيسية', 'Works from the home-screen app'), '', (($('push-copy') || {}).textContent || ''));
     } else if (st === 'محظورة' || st === 'Blocked') {
       html = card(false, text('الإشعارات محظورة', 'Notifications are blocked'), text('يلزم السماح بها من إعدادات المتصفح', 'Allow them in browser settings'), '', (($('push-copy') || {}).textContent || ''));
     }
@@ -174,11 +195,12 @@
     try { return new Date(at).toLocaleString(isEn() ? 'en' : 'ar-EG'); } catch (_) { return ''; }
   }
   async function pushState() {
+    if (needsInstall()) return { state: 'install', label: text('يلزم التثبيت', 'Install first'), copy: text('على الآيفون: أضف التطبيق إلى الشاشة الرئيسية من Safari، ثم افتحه من الأيقونة وفعّل الإشعارات من هنا.', 'On iPhone, add the app to your home screen from Safari, open it from the icon, then enable notifications here.'), action: '', actionText: '', next: '' };
+    if (webview) return { state: 'install', label: text('من المتصفح', 'Use the browser'), copy: whereText(), action: '', actionText: '', next: '' };
     if (!supported) return { state: 'unsupported', label: text('غير مدعومة', 'Unsupported'), copy: text('هذا المتصفح لا يدعم إشعارات الويب.', 'This browser does not support web push.'), action: '', actionText: '', next: '' };
-    if (ios && !standalone()) return { state: 'install', label: text('يلزم التثبيت', 'Install first'), copy: text('على الآيفون: أضف التطبيق إلى الشاشة الرئيسية من Safari، ثم افتحه من الأيقونة وفعّل الإشعارات من هنا.', 'On iPhone, add the app to your home screen from Safari, open it from the icon, then enable notifications here.'), action: '', actionText: '', next: '' };
-    if (Notification.permission === 'denied') return { state: 'blocked', label: text('محظورة', 'Blocked'), copy: text('الإشعارات محظورة من المتصفح. اسمح بها من إعدادات الموقع ثم عُد إلى هنا.', 'Notifications are blocked by the browser. Allow them in site settings, then come back.'), action: '', actionText: '', next: '' };
+    if (permission() === 'denied') return { state: 'blocked', label: text('محظورة', 'Blocked'), copy: text('الإشعارات محظورة من المتصفح. اسمح بها من إعدادات الموقع ثم عُد إلى هنا.', 'Notifications are blocked by the browser. Allow them in site settings, then come back.'), action: '', actionText: '', next: '' };
     const sub = await currentSub();
-    if (Notification.permission === 'granted' && sub) return { state: 'on', label: text('مفعّلة', 'On'), copy: text('ستصلك تنبيهات الحجز والتحويلات والرسائل على هذا الجهاز حتى عند إغلاق التطبيق.', 'This device gets booking, transfer and message alerts, even when the app is closed.'), action: 'off', actionText: text('إيقاف الإشعارات على هذا الجهاز', 'Turn off notifications on this device'), next: 'off' };
+    if (permission() === 'granted' && sub) return { state: 'on', label: text('مفعّلة', 'On'), copy: text('ستصلك تنبيهات الحجز والتحويلات والرسائل على هذا الجهاز حتى عند إغلاق التطبيق.', 'This device gets booking, transfer and message alerts, even when the app is closed.'), action: 'off', actionText: text('إيقاف الإشعارات على هذا الجهاز', 'Turn off notifications on this device'), next: 'off' };
     return { state: 'off', label: text('غير مفعّلة', 'Off'), copy: text('فعّل الإشعارات لتصلك تنبيهات الحجز والتحويلات والرسائل حتى عند إغلاق التطبيق.', 'Turn them on to get booking, transfer and message alerts, even when the app is closed.'), action: 'on', actionText: text('تفعيل الإشعارات', 'Turn on notifications'), next: 'on' };
   }
   async function drawSettings(slot) {
@@ -287,7 +309,7 @@
     render();
   }
   async function resync() {
-    if (!supported || Notification.permission !== 'granted') return;
+    if (!capable() || permission() !== 'granted') return;
     const sub = await currentSub();
     if (sub) await saveSub(sub);
   }
