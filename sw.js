@@ -1,7 +1,7 @@
 /* Increment VERSION for every app-shell release. Never store API, auth, or user data here. */
-const VERSION = 'v66-2026-12-10';
+const VERSION = 'v67-2026-12-10';
 const BASE = new URL('./', self.location).pathname;
-const SHELL = [BASE, BASE + 'index.html', BASE + 'drivers.html', BASE + 'landing.html', BASE + 'ui.js', BASE + 'app.js', BASE + 'pwa.js', BASE + 'motion.js', BASE + 'push.js', BASE + 'app-sections.js', BASE + 'manifest.webmanifest', BASE + 'icon-192.png', BASE + 'icon-512.png', BASE + 'icon-maskable-512.png', BASE + 'apple-touch-icon.png'];
+const SHELL = [BASE, BASE + 'index.html', BASE + 'app/', BASE + 'app/index.html', BASE + 'drivers.html', BASE + 'landing.html', BASE + 'ui.js', BASE + 'app.js', BASE + 'pwa.js', BASE + 'motion.js', BASE + 'push.js', BASE + 'app-sections.js', BASE + 'manifest.webmanifest', BASE + 'icon-192.png', BASE + 'icon-512.png', BASE + 'icon-maskable-512.png', BASE + 'apple-touch-icon.png'];
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -37,7 +37,9 @@ self.addEventListener('fetch', event => {
         // Do not replace a versioned shell with a partially deployed newer index.
         return await fetch(request);
       } catch (_) {
-        return (await caches.match(BASE + 'index.html', BASE + 'drivers.html')) || Response.error();
+        // Offline: the app path falls back to the app shell, everything else to the landing page.
+        const shell = url.pathname.startsWith(BASE + 'app/') ? BASE + 'app/index.html' : BASE + 'index.html';
+        return (await caches.match(shell, BASE + 'index.html', BASE + 'drivers.html')) || Response.error();
       }
     })());
     return;
