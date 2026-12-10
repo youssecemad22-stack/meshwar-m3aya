@@ -556,7 +556,7 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
 <div class="g2"><div><label for="time">الميعاد عند أول نقطة ركوب</label><input id="time" type="time" value="07:30" oninput="man={};ttRender()"></div><div><label for="seats">المقاعد</label><input id="seats" type="number" min="1" max="4" value="3"></div></div>
 <label for="price">سعر المقعد (جنيه)</label><input id="price" type="number" min="5" value="45" oninput="cm()">
 <span class="mu" id="cmt"></span>
-<label>نقاط التجمع</label><div class="pts" id="pp"></div><button class="btn g" type="button" style="margin-top:8px" onclick="cpf('d')">+ مكان تاني على طريقك</button>
+<label for="ppq">نقاط التجمع</label><input id="ppq" type="search" placeholder="ابحث باسم النقطة أو المنطقة" autocomplete="off" oninput="ppSearch(this.value)"><div class="pts" id="pps"></div><div class="pts" id="pp"></div><button class="btn g" type="button" style="margin-top:8px" onclick="cpf('d')">+ مكان تاني على طريقك</button>
 <div id="tt"></div>
 </div><div class="ps" data-s="3"><label>أيام تكرار المشوار</label><div class="pts"><label><input class="dy" type="checkbox" value="0" checked>أحد</label><label><input class="dy" type="checkbox" value="1" checked>اثنين</label><label><input class="dy" type="checkbox" value="2" checked>ثلاثاء</label><label><input class="dy" type="checkbox" value="3" checked>أربعاء</label><label><input class="dy" type="checkbox" value="4" checked>خميس</label><label><input class="dy" type="checkbox" value="5">جمعة</label><label><input class="dy" type="checkbox" value="6">سبت</label></div>
 <label style="display:flex;align-items:center;gap:8px;font-weight:400"><input id="wo" type="checkbox" style="width:20px;min-height:20px">مشوار للسيدات فقط (سواقة وراكبات)</label>
@@ -583,7 +583,7 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
 <div id="toast" role="status"></div>
 <script src="/ui.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="/app.js?v=44" defer></script>
+<script src="/app.js?v=45" defer></script>
 <dialog id="pwa-help" class="pwa" aria-labelledby="pwa-help-title"><h2 id="pwa-help-title"></h2><p id="pwa-help-copy"></p><button id="pwa-help-close" class="btn" type="button"></button></dialog>
 <script src="/pwa.js" defer></script>
 <script src="/motion.js" defer></script>
