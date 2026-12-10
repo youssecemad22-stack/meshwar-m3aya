@@ -4,8 +4,8 @@
 // Auth: shared x-hook-secret header (app_config + HOOK_SECRET env secret).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const APP = 'https://youssecemad22-stack.github.io/meshwar-m3aya/';
-const COVER = APP + 'og-cover.png';
+const APP = 'https://meshwarm3aya.com/app/';
+const COVER = 'https://meshwarm3aya.com/og-cover.png';
 const GH_REPO = 'youssecemad22-stack/meshwar-m3aya';
 const HOOK_SECRET = Deno.env.get('HOOK_SECRET') ?? '';
 const GITHUB_PAT = Deno.env.get('GITHUB_PAT') ?? '';
