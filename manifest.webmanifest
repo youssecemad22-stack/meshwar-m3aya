@@ -5,7 +5,7 @@
   "description": "شارك مشوارك في القاهرة والجيزة",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/?source=pwa",
+  "start_url": "/app/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0B4F4A",
