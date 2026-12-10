@@ -73,7 +73,7 @@
       let ok = await saveSub(sub);
       if (!ok) { await new Promise(r => setTimeout(r, 2500)); ok = await saveSub(sub); }
       if (!ok) { note(text('تم تفعيل الإشعارات لكن تعذّر الحفظ على الخادم. يرجى المحاولة مرة أخرى مع اتصال بالإنترنت.', 'Notifications are on, but saving to the server failed. Try again while online.')); return; }
-      try { await reg.showNotification('مشوار معايا', { body: text('تم تفعيل الإشعارات على هذا الجهاز', 'Notifications are on for this device 🎉'), icon: './icon-192.png', tag: 'meshwar-push-welcome' }); } catch (_) {}
+      try { await reg.showNotification('مشوار معايا', { body: text('تم تفعيل الإشعارات على هذا الجهاز', 'Notifications are on for this device 🎉'), icon: '/icon-192.png', tag: 'meshwar-push-welcome' }); } catch (_) {}
       render();
     } catch (_) {
       note(text('تعذّر التفعيل. يرجى المحاولة مرة أخرى.', 'Activation failed. Please try again.'));
