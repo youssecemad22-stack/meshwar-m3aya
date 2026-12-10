@@ -98,7 +98,7 @@
     });
     window.addEventListener('load', async () => {
       try {
-        registration = await navigator.serviceWorker.register('./sw.js', {scope: './', updateViaCache: 'none'});
+        registration = await navigator.serviceWorker.register('/sw.js', {scope: '/', updateViaCache: 'none'});
         offerUpdate();
         registration.addEventListener('updatefound', () => {
           const worker = registration.installing;
