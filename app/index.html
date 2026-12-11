@@ -543,9 +543,14 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
   .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);grid-template-areas:"greet go" "from go";gap:14px 32px;padding:26px 30px;margin-inline:0;align-items:center}
   .hero>div:first-child{grid-area:greet;align-self:end}
   .hero>.w2go{grid-area:go;align-self:center;min-height:76px;border-radius:18px}
-  .hero>.frow{grid-area:from;align-self:start;justify-self:start;width:100%;max-width:420px}
+  .hero>.frow{grid-area:from;align-self:start;justify-self:stretch;width:100%}
   #psh .stp,#psh .bar{max-width:520px}
   .hero>.mw-glow{opacity:.55}
+  /* below 1200px the two hero columns get too tight for the location row */
+  @media(min-width:1024px) and (max-width:1199px){
+    .hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"greet" "go" "from";gap:14px}
+    .hero>.w2go{min-height:64px}
+  }
   /* 4. the map was a 164px letterbox stretched across the whole column */
   #mapw svg{height:220px}
   #mapw iframe{height:240px}
