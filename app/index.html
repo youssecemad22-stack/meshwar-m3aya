@@ -571,7 +571,9 @@ details.ad{flex-basis:100%;margin-top:6px}details.ad summary{cursor:pointer;font
   .obi svg{width:60px;height:60px}
   #ob h1,#au h1{font-size:28px}
   #ob p,#au p{font-size:15px}
-  /* 10. promo strip used scroll-snap meant for thumbs */
+  /* 10. signed out there is no rail, but the column still reserved its margin */
+  body:has(#au:not([hidden])) .w{margin-inline-start:0;max-width:none}
+  /* 11. promo strip used scroll-snap meant for thumbs */
   .promo{overflow:visible;scroll-snap-type:none}
 }
 </style>
