@@ -93,7 +93,7 @@ function ntf(t){S.nt=S.nt||[];if(S.nt[0]&&S.nt[0].t===t)return;S.nt.unshift({t,a
 function bell(){const c=(S.nt||[]).filter(x=>!x.r).length,e=$('bdg');if(!e)return;e.hidden=!c;e.textContent=c}
 function nsh(){const n=S.nt||[];closeBk();$('bk').innerHTML=`<div class="card"><div class="row"><b>الإشعارات</b><button class="btn g" style="min-height:36px" onclick="closeBk()">إغلاق</button></div>${n.length?n.map(x=>`<div class="tl"><i></i><div>${esc(x.t)}<div class="mu">${ago(x.at)}</div></div></div>`).join(''):'<span class="mu">لا توجد إشعارات بعد.</span>'}<div id="mwn-push-set"></div></div>`;n.forEach(x=>x.r=1);save();bell()}
 function closeBk(){wo=false;bk=null;bp=null;$('bk').innerHTML=''}
-function tab(n){if(n===6&&!IS_ADMIN)n=1;for(let i=1;i<=6;i++){const v=$('v'+i),b=$('n'+i);if(!v||!b)continue;v.hidden=i!==n;b.setAttribute('aria-selected',i===n)}hl(n===3&&S.trip?S.trip.rt:n===2?+$('rt').value:null);extra();if(n===6)admLoad()}
+function tab(n){if(n===6&&!IS_ADMIN)n=1;for(let i=1;i<=6;i++){const v=$('v'+i),b=$('n'+i);if(!v||!b)continue;v.hidden=i!==n;b.setAttribute('aria-selected',i===n)}hl(n===3&&S.trip?S.trip.rt:n===2?+$('rt').value:null);extra();if(n===6)admLoad();try{if(window.meshwarTrack)meshwarTrack('view',vwName(n))}catch(_){}}
 function hl(i){document.querySelectorAll('#mapw .rt,#mapw .cr').forEach(e=>e.style.opacity=(i===null||i===''||+e.dataset.i===+i)?1:.15)}
 const GM=(q,z)=>`https://www.google.com/maps?q=${encodeURIComponent(q)}&z=${z||11}&hl=${UI_LANG}&output=embed`;
 const GMD=(a,b)=>`https://www.google.com/maps?saddr=${encodeURIComponent(a)}&daddr=${encodeURIComponent(b)}&hl=${UI_LANG}&output=embed`;
@@ -249,6 +249,7 @@ async function send(){const r=RIDES.find(x=>x.id===bk),p=bp;if(p===null||!canBoo
 $('bkc').innerHTML='<div class="radar"><i></i><i></i><b></b></div><p class="mu" style="text-align:center">بنبعت عرضك للسواق...</p>';
 const{data,error}=await sb.rpc('book_ride',{p_ride:r.id,p_pt:p,p_offer:off,p_weekly:wkf});
 if(error){$('bkc').innerHTML=`<b>مش قادرين نحجز دلوقتي</b><span class="er">${esc(error.message)}</span><button class="btn" onclick="openBk(${r.id})">رجوع</button>`;return}
+try{meshwarTrack('ride_request')}catch(_){}
 await refreshMyBooks();render();
 const b=MYBOOKS.find(x=>x.bid===data.id);
 S.pay=S.pay||{};S.pay[data.id]=pm;save();
@@ -281,8 +282,8 @@ e.innerHTML=`<div class="card"><div class="row"><b>تقييمات الركاب �
 const BST={pending:'منتظر',countered:'رد بسعر',accepted:'مقبول',onboard:'في الرحلة',done:'مكتمل',cancelled:'ملغي',rejected:'مرفوض'};
 const VST={pending:'قيد المراجعة',approved:'موثّق ✓',rejected:'مرفوض'};
 async function admLoad(){if(!IS_ADMIN)return;const e=$('adm');if(!e)return;if(!ADM)e.innerHTML='<div class="sk"></div><div class="sk"></div>';
-try{const[d,v,u,r,b,tp]=await Promise.all([sb.rpc('admin_dashboard',{p_include_admin:ADM_INC()}),sb.rpc('admin_verifications'),sb.rpc('admin_users'),sb.rpc('admin_rides'),sb.rpc('admin_bookings'),sb.rpc('admin_topups')]);
-if(d.error)throw d.error;ADM={dash:d.data,vfs:v.data||[],users:u.data||[],rides:r.data||[],books:b.data||[],tups:tp&&tp.data||[]};admR()}catch(x){e.innerHTML=`<div class="card"><span class="er">${esc(x.message||'حصلت مشكلة')}</span></div>`}}
+try{const[d,v,u,r,b,tp,vs]=await Promise.all([sb.rpc('admin_dashboard',{p_include_admin:ADM_INC()}),sb.rpc('admin_verifications'),sb.rpc('admin_users'),sb.rpc('admin_rides'),sb.rpc('admin_bookings'),sb.rpc('admin_topups'),sb.rpc('admin_visits',{p_days:14,p_include_admin:ADM_INC()})]);
+if(d.error)throw d.error;ADM={dash:d.data,vfs:v.data||[],users:u.data||[],rides:r.data||[],books:b.data||[],tups:tp&&tp.data||[],visits:vs&&vs.data||null};admR()}catch(x){e.innerHTML=`<div class="card"><span class="er">${esc(x.message||'حصلت مشكلة')}</span></div>`}}
 function admR(){const e=$('adm');if(!e||!ADM)return;const d=ADM.dash;
 const st=(l,v,ic)=>sc(l,v,ic);
 let h=`<div class="row"><b>نظرة عامة</b><button class="btn g" style="min-height:36px" onclick="admLoad()">تحديث</button></div>
@@ -296,6 +297,7 @@ let h=`<div class="row"><b>نظرة عامة</b><button class="btn g" style="min
 <div class="row"><span>أرصدة مشحونة</span><b>${d.topups} جنيه</b></div>
 <div class="row"><span>عمولات محصلة من الكباتن</span><b>${d.commission_collected} جنيه</b></div>
 <span class="mu">متوسط تقييم الكباتن: ${d.ratings_avg} ★ من ${d.ratings_count} تقييم</span></div>`;
+h+=admVisitsHTML(ADM.visits);
 h+=admTop();
 const pend=ADM.vfs.filter(x=>x.status==='pending'),revd=ADM.vfs.filter(x=>x.status!=='pending');
 h+=`<h2>طلبات التوثيق (${pend.length})</h2>`;
@@ -609,9 +611,10 @@ e.innerHTML=`<div class="bh"><div class="bl"><svg viewBox="0 0 48 48" width="34"
 async function auGo(){const em=$('aue').value.trim(),pw=$('aup').value,e=$('aerr');if(!EML.test(em))return e.textContent='اكتب إيميل صحيح.';if(pw.length<6)return e.textContent='كلمة السر لازم تكون 6 حروف على الأقل.';e.textContent='ثانية...';
 const r=AU_MODE==='in'?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw});
 if(r.error)return e.textContent=auErr(r.error.message);
+if(AU_MODE==='up'){try{meshwarTrack('signup')}catch(_){}}
 if(AU_MODE==='up'&&!r.data.session)return e.textContent='الحساب اتعمل. افتح إيميلك وأكده لو وصلك لينك، وبعدين سجل دخولك.';
 auDone()}
-async function auGuest(){const{error}=await sb.auth.signInAnonymously();if(error)return $('aerr').textContent=auErr(error.message);auDone()}
+async function auGuest(){const{error}=await sb.auth.signInAnonymously();if(error)return $('aerr').textContent=auErr(error.message);try{meshwarTrack('signup')}catch(_){}auDone()}
 async function auReset(){const em=$('aue').value.trim(),e=$('aerr');if(!EML.test(em))return e.textContent='اكتب إيميل صحيح.';e.textContent='ثانية...';const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(error)return e.textContent=auErr(error.message);AU_MODE='sent';$('au').innerHTML=`<h1 style="margin-top:8px">اتبعت اللينك</h1><p class="mu" style="max-width:300px">بعتنا لينك إعادة تعيين كلمة السر على ${esc(em)}. افتح إيميلك ودوس على اللينك (لو مش لاقيه، بص في السبام). اللينك صالح لمدة ساعة.</p><button class="btn" style="width:100%;max-width:320px" onclick="auShow('in')">رجوع لتسجيل الدخول</button>`}
 function auRecovery(){if(AU_MODE==='pw'&&!$('au').hidden)return;AU_MODE='pw';const e=$('au');e.hidden=false;e.innerHTML=`<h1 style="margin-top:8px">كلمة سر جديدة</h1><p class="mu" style="max-width:300px">وصلت من لينك استرجاع كلمة السر. اكتب كلمة سر جديدة لحسابك.</p><label for="aup">كلمة السر الجديدة</label><input id="aup" type="password" dir="ltr" placeholder="٦ حروف على الأقل" autocomplete="new-password"><label for="aup2">تأكيد كلمة السر</label><input id="aup2" type="password" dir="ltr" placeholder="نفس كلمة السر" autocomplete="new-password"><span class="er" id="aerr" role="alert"></span><button class="btn" style="width:100%;max-width:320px" onclick="auNewPw()">حفظ كلمة السر</button>`}
 async function auNewPw(){const pw=$('aup').value,pw2=$('aup2')?$('aup2').value:pw,e=$('aerr');if(pw.length<6)return e.textContent='كلمة السر لازم تكون 6 حروف على الأقل.';if(pw!==pw2)return e.textContent='كلمتا السر مش متطابقتين.';e.textContent='ثانية...';const{error}=await sb.auth.updateUser({password:pw});if(error)return e.textContent=auErr(error.message);try{history.replaceState(null,'',location.pathname)}catch(_){}$('au').hidden=true;AU_MODE='in';toast('كلمة السر اتغيرت. تقدر تسجل دخولك بيها من أي جهاز.')}
@@ -1031,3 +1034,46 @@ function nfRender(){const e=$('nf');if(!e)return;const n=(S.nt||[]).map((x,i)=>(
 {const _tups=refreshTups;let seen=null;refreshTups=async function(){await _tups.apply(this,arguments);const m={};(MYTUPS||[]).forEach(x=>m[x.id]=x.status);if(seen){(MYTUPS||[]).forEach(x=>{if(seen[x.id]&&seen[x.id]!==x.status){if(x.status==='approved')ntf('تم استلام تحويلك وإضافة '+x.amount+' جنيه إلى رصيدك');else if(x.status==='rejected')ntf('لم نتمكن من تأكيد تحويلك بمبلغ '+x.amount+' جنيه. يرجى مراجعة بياناته')}})}seen=m}}
 {const _pol=policyLoad;let pw=null,ps=null,first=true;policyLoad=async function(){await _pol.apply(this,arguments);if(!PROFILE)return;const w=PROFILE.warnings||0,s=PROFILE.suspended_until||null;if(!first){if(w>pw)ntf('وصلك إنذار على حسابك بسبب عدم الحضور. يرجى مراجعة سياسة الإلغاء');if(s&&s!==ps)ntf('تم إيقاف حسابك مؤقتًا. يرجى التواصل مع الدعم عبر «بلّغ عن مشكلة»')}pw=w;ps=s;first=false}}
 setTimeout(nfRender,1200);
+
+// ---------- زوار الموقع: عدّاد داخلي مجهول يظهر في لوحة الإدارة ----------
+// النصوص هنا ثنائية اللغة مباشرة (vt) ومحمية من المترجم العام بـ data-no-i18n،
+// حتى لا تتداخل مع نصوص التطبيق الأخرى.
+function vwName(n){return {1:'rides',2:'drive',3:'trips',4:'activity',5:'account',6:'admin'}[n]||''}
+function vt(a,e){return UI_LANG==='en'?e:a}
+function vwp(p){return p?vt(p[0],p[1]):''}
+const VW_LBL={rides:['المشاوير','Rides'],drive:['قيادة','Drive'],trips:['رحلاتي','My trips'],activity:['السجل','Activity'],account:['حسابي','Account'],admin:['الإدارة','Admin']};
+const VW_DEV={mobile:['هاتف','Phone'],tablet:['جهاز لوحي','Tablet'],desktop:['حاسوب','Desktop'],unknown:['غير معروف','Unknown']};
+const VW_PATH={'/':['الصفحة الرئيسية','Home page'],'/app':['التطبيق','App'],'/drivers':['صفحة الكباتن','Captains page'],'/safety':['صفحة الأمان','Safety page'],'/areas':['صفحة المناطق','Areas page']};
+function vwRef(r){
+  if(!r||r==='direct')return vt('مباشر','Direct');
+  if(r==='internal')return vt('داخل الموقع','Inside the site');
+  if(/facebook|fb\./.test(r))return vt('فيسبوك','Facebook');
+  if(/instagram/.test(r))return vt('إنستجرام','Instagram');
+  if(/google/.test(r))return vt('جوجل','Google');
+  if(/whatsapp|wa\.me/.test(r))return vt('واتساب','WhatsApp');
+  if(/t\.co|twitter|x\.com/.test(r))return vt('إكس','X');
+  if(/telegram|t\.me/.test(r))return vt('تليجرام','Telegram');
+  if(/bing|yahoo|duckduckgo/.test(r))return vt('محركات بحث','Search engines');
+  return r;
+}
+function vwPct(a,b){return b?Math.round(a*1000/b)/10+'%':'0%'}
+function admVisitsHTML(v){
+  let h=`<div data-no-i18n><h2>${vt('زوار الموقع','Site visitors')}</h2><span class="mu">${vt('أرقام مجهولة بالكامل: من دون أسماء أو بريد إلكتروني أو أرقام هواتف، ومن دون أي أداة خارجية.','Fully anonymous: no names, no emails, no phone numbers, and no third-party tools.')}</span>`;
+  if(!v||!v.daily)return h+`<div class="card"><span class="mu">${vt('أرقام الزوار غير متاحة الآن.','Visitor numbers are not available right now.')}</span></div></div>`;
+  const max=Math.max(1,...v.daily.map(x=>x.visits));
+  const bars=v.daily.map((x,i)=>{
+    const bh=x.visits?Math.max(6,Math.round(x.visits/max*100)):3;
+    const lb=(i%7===0||i===v.daily.length-1)?x.day.slice(8)+'/'+x.day.slice(5,7):'';
+    return `<div class="vbar" title="${x.day}: ${x.visits} · ${x.visitors}"><i style="height:${bh}%" class="${x.visits?'':'z'}"></i><span>${lb}</span></div>`}).join('');
+  const rows=(a,f)=>a&&a.length?a.map(x=>`<div class="row"><span class="mu">${esc(f(x))}</span><b>${x.n}</b></div>`).join(''):`<span class="mu">${vt('لا توجد بيانات بعد.','No data yet.')}</span>`;
+  const screens=v.views&&v.views.length?v.views.map(x=>`<span class="chip" style="font-weight:400">${esc(vwp(VW_LBL[x.view])||x.view)} <b>${x.n}</b></span>`).join(' '):`<span class="mu">${vt('لا يوجد بعد','None yet')}</span>`;
+  const recent=v.recent&&v.recent.length?v.recent.map(x=>`<div class="row"><span class="mu">${ago(x.created_at)}</span><span class="mu" style="text-align:end">${esc(x.kind==='view'?(vwp(VW_LBL[x.view])||x.view||vt('التطبيق','App')):(vwp(VW_PATH[x.path])||x.path||'—'))} · ${esc(vwp(VW_DEV[x.device])||'—')} · ${esc(vwRef(x.referrer))}</span></div>`).join(''):`<span class="mu">${vt('لا توجد زيارات مسجلة بعد.','No visits recorded yet.')}</span>`;
+  return h
+   +`<div class="st">${sc(vt('زيارات اليوم','Visits today'),v.visits_today,'globe')}${sc(vt('زوار اليوم','Visitors today'),v.visitors_today,'user')}${sc(vt('زوار آخر 14 يومًا','Visitors, last 14 days'),v.visitors,'user')}${sc(vt('سجّلوا أو حجزوا','Signed up or booked'),v.converted,'route')}</div>`
+   +`<div class="card"><div class="ct">${uiIcon('globe')}<b>${vt('الزيارات خلال آخر 14 يومًا','Visits, last 14 days')}</b></div><div class="vchart">${bars}</div><span class="mu">${v.visits} ${vt('زيارة','visits')} · ${v.visitors} ${vt('زائر مختلف','unique visitors')} · ${v.sessions} ${vt('جلسة','sessions')}</span></div>`
+   +`<div class="card"><div class="ct">${uiIcon('route')}<b>${vt('من الزيارة إلى الحجز','From visit to booking')}</b></div><div class="row"><span class="mu">${vt('تسجيلات جديدة','New sign-ups')}</span><b>${v.signups}</b></div><div class="row"><span class="mu">${vt('طلبات مشوار','Ride requests')}</span><b>${v.ride_requests}</b></div><div class="row"><span class="mu">${vt('نسبة من سجّل أو حجز من الزوار','Share of visitors who signed up or booked')}</span><b class="pr">${vwPct(v.converted,v.visitors)}</b></div></div>`
+   +`<div class="card"><b>${vt('الصفحات التي دخلوا منها','Landing pages')}</b>${rows(v.pages,x=>vwp(VW_PATH[x.path])||x.path)}<div class="row" style="flex-wrap:wrap"><span class="mu">${vt('الشاشات داخل التطبيق','Screens inside the app')}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${screens}</span></div></div>`
+   +`<div class="card"><b>${vt('الأجهزة','Devices')}</b>${rows(v.devices,x=>vwp(VW_DEV[x.device])||x.device)}</div>`
+   +`<div class="card"><b>${vt('مصادر الزيارة','Traffic sources')}</b>${rows(v.referrers,x=>vwRef(x.referrer))}</div>`
+   +`<div class="card"><b>${vt('آخر الزيارات','Latest visits')}</b>${recent}</div></div>`;
+}
