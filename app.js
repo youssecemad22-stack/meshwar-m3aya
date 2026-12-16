@@ -1057,6 +1057,7 @@ function vwRef(r){
   return r;
 }
 function vwPct(a,b){return b?Math.round(a*1000/b)/10+'%':'0%'}
+function vwAggRefs(a){if(!a||!a.length)return [];const m=new Map();a.forEach(x=>{const k=vwRef(x.referrer);m.set(k,(m.get(k)||0)+x.n)});return [...m.entries()].map(e=>({referrer:e[0],n:e[1]})).sort((x,y)=>y.n-x.n)}
 function admVisitsHTML(v){
   let h=`<div data-no-i18n><h2>${vt('زوار الموقع','Site visitors')}</h2><span class="mu">${vt('أرقام مجهولة بالكامل: من دون أسماء أو بريد إلكتروني أو أرقام هواتف، ومن دون أي أداة خارجية.','Fully anonymous: no names, no emails, no phone numbers, and no third-party tools.')}</span>`;
   if(!v||!v.daily)return h+`<div class="card"><span class="mu">${vt('أرقام الزوار غير متاحة الآن.','Visitor numbers are not available right now.')}</span></div></div>`;
@@ -1074,6 +1075,6 @@ function admVisitsHTML(v){
    +`<div class="card"><div class="ct">${uiIcon('route')}<b>${vt('من الزيارة إلى الحجز','From visit to booking')}</b></div><div class="row"><span class="mu">${vt('تسجيلات جديدة','New sign-ups')}</span><b>${v.signups}</b></div><div class="row"><span class="mu">${vt('طلبات مشوار','Ride requests')}</span><b>${v.ride_requests}</b></div><div class="row"><span class="mu">${vt('نسبة من سجّل أو حجز من الزوار','Share of visitors who signed up or booked')}</span><b class="pr">${vwPct(v.converted,v.visitors)}</b></div></div>`
    +`<div class="card"><b>${vt('الصفحات التي دخلوا منها','Landing pages')}</b>${rows(v.pages,x=>vwp(VW_PATH[x.path])||x.path)}<div class="row" style="flex-wrap:wrap"><span class="mu">${vt('الشاشات داخل التطبيق','Screens inside the app')}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${screens}</span></div></div>`
    +`<div class="card"><b>${vt('الأجهزة','Devices')}</b>${rows(v.devices,x=>vwp(VW_DEV[x.device])||x.device)}</div>`
-   +`<div class="card"><b>${vt('مصادر الزيارة','Traffic sources')}</b>${rows(v.referrers,x=>vwRef(x.referrer))}</div>`
+   +`<div class="card"><b>${vt('مصادر الزيارة','Traffic sources')}</b>${rows(vwAggRefs(v.referrers),x=>x.referrer)}</div>`
    +`<div class="card"><b>${vt('آخر الزيارات','Latest visits')}</b>${recent}</div></div>`;
 }
